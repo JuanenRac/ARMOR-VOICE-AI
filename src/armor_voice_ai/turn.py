@@ -35,6 +35,7 @@ from shlex import split as shell_split
 
 from .confirmation import ConfirmationSigner
 from .intent import RISK, SILENCE, normalize_text, parse_intent
+from . import suggest as _suggest
 from .silence_policy import (ASK_CHALLENGE, ASK_PIN, ASK_YES, CHALLENGE, CHALLENGE_VALIDITY_S, DOUBLE_TURN, DOUBLE_TURN_VALIDITY_S, LOCKED, NO_PIN_SET, OFF, PIN, PIN_VALIDITY_S, WRONG_CHALLENGE, WRONG_PIN,
                              ChallengeGuard, PinGuard, mode_from_policy, spoken_digits)
 
@@ -266,6 +267,8 @@ class TurnService:
         #: asked with every transcript before it is interpreted; what it answers is never read (see ServerLink.panic_check)
         self._panic_check = panic_check if panic_check is not None else (server.panic_check if isinstance(server, ServerLink) else None)
         self._pending: dict[str, tuple[str, str, float]] = {}
+        # the phrase of a query that was offered as "did you mean" (off unless ARMOR_VOICE_SUGGEST=on): (the phrase, until when); only queries are ever offered
+        self._suggested: dict[str, tuple[str, float]] = {}
         self._lock = threading.Lock()
 
     @property
@@ -364,6 +367,13 @@ class TurnService:
         if isinstance(spoken_intent, str) and spoken_intent in RISK and not RISK[spoken_intent].allowed_from_panel:
             self._take_pending(client)   # the matrix says this is for the screen: the server is not asked at all (the check of _finish stays as the second barrier)
             return self._answer(heard, DISARM_REFUSED[language], language)
+        offered = self._take_suggestion(client)
+        if offered is not None:
+            if says(words, NO.get(language, ()), language):
+                return self._answer(heard, CANCELLED[language], language)
+            if says(words, YES.get(language, ()), language):
+                return self._finish(heard, self._ask(offered, language, None), language, client, started, offered)
+            # anything else is a new command: the offer is dropped
         pending = self._take_pending(client)
         if pending is not None:
             original, token = pending
@@ -372,7 +382,22 @@ class TurnService:
             if says(words, YES.get(language, ()), language):
                 return self._finish(heard, self._ask(original, language, token), language, client, started, original)
             # anything else is a new command: the question that was waiting is dropped
+        if spoken_intent is None and _suggest.enabled():
+            near = _suggest.suggest(words, language, _suggest.min_ratio())
+            if near is not None:
+                with self._lock:
+                    self._suggested[client] = (near, self._now() + _suggest.ttl_s())
+                return self._answer(heard, _suggest.ASK[language].format(phrase=near), language)
         return self._finish(heard, self._ask(heard, language, None), language, client, started)
+
+    def _take_suggestion(self, client: str) -> str | None:
+        with self._lock:
+            held = self._suggested.pop(client, None)
+            for key in [key for key, (_phrase, until) in self._suggested.items() if until < self._now()]:
+                del self._suggested[key]
+        if held is None or held[1] < self._now():
+            return None
+        return held[0]
 
     def _ask_checked(self, original: str, language: str) -> dict[str, object]:
         """Asks the server for a silence that the person has just proved here (a yes, the PIN or the number on the screen). A server that also asks for its own confirmation of a
