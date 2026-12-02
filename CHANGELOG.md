@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **An optional "did you mean" for a question that was nearly said, off by default:** with `ARMOR_VOICE_SUGGEST=on`, words that are not on the closed list but are very close to a phrase of a command that only asks are answered with "did you mean ...? say yes or no" (in the eight languages); a spoken yes asks that phrase, a no cancels, and the offer belongs to the panel that heard it and expires (`ARMOR_VOICE_SUGGEST_TTL_S`, 5 to 60 s, default 15). How close the words must be is `ARMOR_VOICE_SUGGEST_MIN` (0.80 to 0.99, default 0.85; a wrong value falls back to the default, never to a looser rule). A command that does something (arm, disarm, silence, the lights) is never offered, a phrase already on the list is never offered, and two phrases of different commands that are equally close offer nothing. Tests of the rule, the settings, every language and the turn.
 - **The shared tools read the output of processes as UTF-8:** `tools/status_lights.py`, `tools/sync_manifests.py` and `tools/universal_readme_check.py` are the current copies; on Windows a character outside the code page no longer breaks a check.
 
 ## [0.3.8] - Cut or garbled answers and differently encoded files handled

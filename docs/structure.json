@@ -97,6 +97,19 @@
      }
     },
     {
+     "name": "suggest.py",
+     "desc": {
+      "en": "the optional \"did you mean\" for questions that nearly matched",
+      "es": "el \"querías decir\" opcional para preguntas casi acertadas",
+      "de": "das optionale \"meintest du\" für fast getroffene Fragen",
+      "fr": "le \"vous vouliez dire\" facultatif pour les questions presque reconnues",
+      "it": "il \"intendevi\" facoltativo per le domande quasi riconosciute",
+      "ja": "ほぼ一致した質問への任意の「もしかして」",
+      "zh": "对近似匹配的提问给出可选的“您是说”",
+      "pt": "o \"quis dizer\" opcional para perguntas quase certas"
+     }
+    },
+    {
      "name": "gateway.py",
      "desc": {
       "en": "JSON lines in, answers out, and the audit line",
