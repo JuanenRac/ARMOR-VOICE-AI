@@ -64,7 +64,7 @@ class SuggestFunctionTests(unittest.TestCase):
 
     def test_every_suggestion_is_a_phrase_that_the_closed_list_understands_as_a_query(self):
         for language in LANGUAGES:
-            for intent, by_language in PHRASES.items():
+            for _intent, by_language in PHRASES.items():
                 for phrase in by_language.get(language, ()):
                     got = suggest.suggest(normalize_text(phrase)[:-1] + "q", language, 0.80)
                     if got is not None:
