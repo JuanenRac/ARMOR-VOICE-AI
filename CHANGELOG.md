@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Tests for the Wyoming service with input that is wrong in every way:** data after the header that is not JSON, not an object or cut short, a payload cut short, lengths that are negative, huge or not whole numbers, headers that are not events or are too long, a refused listening address, peers that send rubbish beyond the number of slots, and the start-up of the program.
+
 ## [0.3.9] - Did-you-mean for nearly said questions (off by default) and UTF-8 output of the shared tools
 
 - **An optional "did you mean" for a question that was nearly said, off by default:** with `ARMOR_VOICE_SUGGEST=on`, words that are not on the closed list but are very close to a phrase of a command that only asks are answered with "did you mean ...? say yes or no" (in the eight languages); a spoken yes asks that phrase, a no cancels, and the offer belongs to the panel that heard it and expires (`ARMOR_VOICE_SUGGEST_TTL_S`, 5 to 60 s, default 15). How close the words must be is `ARMOR_VOICE_SUGGEST_MIN` (0.80 to 0.99, default 0.85; a wrong value falls back to the default, never to a looser rule). A command that does something (arm, disarm, silence, the lights) is never offered, a phrase already on the list is never offered, and two phrases of different commands that are equally close offer nothing. Tests of the rule, the settings, every language and the turn.
