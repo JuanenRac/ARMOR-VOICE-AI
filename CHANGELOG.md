@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.0] - More tests of the Wyoming service
+
 - The CI fetches the sibling repositories from the server and the owner it runs on, so it also works on a copy of the ecosystem hosted somewhere else.
 - **Tests for the Wyoming service with input that is wrong in every way:** data after the header that is not JSON, not an object or cut short, a payload cut short, lengths that are negative, huge or not whole numbers, headers that are not events or are too long, a refused listening address, peers that send rubbish beyond the number of slots, and the start-up of the program.
 
