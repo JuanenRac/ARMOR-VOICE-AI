@@ -26,7 +26,7 @@ from pathlib import Path
 
 from .confirmation import ConfirmationSigner
 from .gateway import MAX_LINE_BYTES, SPEECH_BY_LANGUAGE, handle_request
-from .silence_policy import PinGuard, mode_from_header
+from .silence_policy import PinGuard, policy_from_header
 from .wakeword import MAX_CHUNK_BYTES, OpenWakeWordDetector, WakeError, WakeService, generic_models_on, load_words
 from .turn import MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, CommandEngine, TurnError, TurnService, check_engines, server_link_from_env
 
@@ -82,9 +82,8 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
             self._send(404, {"error": "not found"})
 
         def _policy_header(self) -> dict[str, str] | None:
-            """The policy the server sent with the turn (`X-Armor-Policy`, a JSON object). No header is no policy; an unreadable one is the strictest silence mode."""
-            raw = self.headers.get("X-Armor-Policy")
-            return None if raw is None else {"silence_confirmation": mode_from_header(raw)}
+            """The policy the server sent with the turn (`X-Armor-Policy`, a JSON object). No header is no policy; an unreadable one is the strictest silence mode and keeps disarming on the screen."""
+            return policy_from_header(self.headers.get("X-Armor-Policy"))
 
         def _turn(self) -> None:
             """Audio in (16 kHz mono 16-bit PCM), the answer out: what was heard, what to say and, with a speech engine, the audio of it."""

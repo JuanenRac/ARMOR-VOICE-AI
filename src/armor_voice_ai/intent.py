@@ -46,10 +46,20 @@ RISK: dict[str, IntentRisk] = {
 SENSITIVE = frozenset(name for name, risk in RISK.items() if risk.confirmation == "signed")
 
 
-def allowed_from_panel(intent: object) -> bool:
-    """Whether the voice turn of the wall panel may carry out this intent; an intent that is not in the matrix is not allowed."""
+def allowed_from_panel(intent: object, disarm_by_voice: bool = False) -> bool:
+    """Whether the voice turn of the wall panel may carry out this intent; an intent that is not in the matrix is not allowed. Disarming is allowed only when the server's
+    policy says so (`disarm_by_voice`, from its option that asks for a PIN to disarm, off from the factory); it keeps its two turns."""
     risk = RISK.get(intent) if isinstance(intent, str) else None
-    return risk is not None and risk.allowed_from_panel
+    return risk is not None and (risk.allowed_from_panel or (intent == DISARM and disarm_by_voice))
+
+
+# A speech recogniser writes Japanese and Chinese with a space between its words; the phrases are written without any.
+_CJK_GAP = re.compile(r"(?<=[\u3040-\u30ff\u3400-\u9fff]) +(?=[\u3040-\u30ff\u3400-\u9fff])")
+
+
+def compact(words: str) -> str:
+    """The same words with the spaces between two kana or ideographs removed. Used to compare with phrases, not to read digits (there the words stay apart)."""
+    return _CJK_GAP.sub("", words)
 MAX_TEXT_LENGTH = 200
 
 # Polite words and ways of calling the assistant that are dropped before the phrase is compared (whole words only). Japanese and Chinese are written without
@@ -62,6 +72,8 @@ _FILLER = re.compile(
     r"per favore|per piacere|ehi)\b"
 )
 _PUNCTUATION = re.compile(r"[^\w\s]")
+# A German recogniser writes some compound verbs as two words ("scharf schalten"); the phrases are written as one.
+_SPLIT_VERB = re.compile(r"\b(scharf|unscharf|stumm) (schalten)\b")
 _KANA_MARKS = frozenset("\u3099\u309a")
 
 
@@ -71,7 +83,7 @@ def normalize_text(text: str) -> str:
     # The voiced marks of kana (U+3099, U+309A) are part of the letter ("ば" is not "は"): only the accents of the other scripts are dropped.
     without_accents = unicodedata.normalize("NFC", "".join(char for char in folded if char in _KANA_MARKS or not unicodedata.combining(char)))
     cleaned = _FILLER.sub(" ", _PUNCTUATION.sub(" ", without_accents))
-    return " ".join(cleaned.split())
+    return _SPLIT_VERB.sub(r"\1\2", " ".join(cleaned.split()))
 
 
 # The allow-list: every phrase of phrases.py, normalised with the same function that normalises what is heard (so a phrase written with its accents matches what was said
@@ -81,7 +93,7 @@ _PHRASES: dict[str, frozenset[str]] = {}
 
 def _build() -> None:
     for intent, by_language in PHRASES.items():
-        _PHRASES[intent] = frozenset(normalize_text(phrase) for phrases in by_language.values() for phrase in phrases)
+        _PHRASES[intent] = frozenset(compact(normalize_text(phrase)) for phrases in by_language.values() for phrase in phrases)
 
 
 _build()
@@ -91,7 +103,7 @@ def parse_intent(text: object) -> str | None:
     """The intent a transcript means, or None when it is not one of the known phrases."""
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT_LENGTH:
         return None
-    normalized = normalize_text(text)
+    normalized = compact(normalize_text(text))
     matches = {intent for intent, phrases in _PHRASES.items() if normalized in phrases}
     return next(iter(matches)) if len(matches) == 1 else None
 

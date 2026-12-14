@@ -57,9 +57,12 @@ rules of that route are:
 * **Bounded by size and time.** At most 480 000 bytes of 16 kHz 16-bit mono audio (411/413 otherwise, 415 for another type), a language the service knows (422), at most two turns at
   once (503). If the speech engine takes so long that the server was not asked in time, the answer is 504 and **nothing is executed**: past nine seconds no command is carried out, and the
   panel gives up after twelve.
-* **Confirmation is spoken, and only for arming.** The panel has no keyboard, so the service remembers the question it asked this client for half a minute and takes the next turn that
-  says *yes* (in the language of the panel) as the confirmation and the next that says *no* as a refusal. Disarming is never done from here: it needs the PIN of a person, and a PIN
-  is not said aloud.
+* **Confirmation is spoken.** The panel has no keyboard, so the service remembers the question it asked this client for half a minute and takes the next turn that says *yes* (in the
+  language of the panel) as the confirmation and the next that says *no* as a refusal. The question before arming or disarming names the action, because a recogniser can hear one for
+  the other.
+* **Disarming from the panel follows the server's policy.** It is done only when the turn carries `panel_disarm: voice` in `X-Armor-Policy`, which ARMOR-SERVER sends unless a PIN is
+  asked to disarm (`voice.disarm_pin_required`, or `alarm.disarm_pin` `always`). Without it, with any other value or with a header that cannot be read, the turn says that disarming
+  needs the PIN on the screen and the server is not asked. With it, **anybody who can be heard near the microphone can disarm**: nothing recognises the voice of a person.
 * **Nothing is kept.** The audio is not stored, and the audit line carries a keyed digest of the text, never the text.
 * **Not on the network in clear.** The service listens on the loopback only: either a proxy of the server forwards the turn, or `--allow-remote` is used behind TLS. The token and the audio
   must not cross the network in clear.

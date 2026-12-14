@@ -53,7 +53,7 @@ class TurnTests(unittest.TestCase):
     def test_a_spoken_yes_confirms_the_question_that_was_asked_and_a_no_cancels_it(self):
         server = FakeServer()
         first = TurnService(engine_saying("arm the system"), None, server)
-        self.assertEqual(first.handle(SPEECH, "en", "panel")["reply"], "Please confirm")
+        self.assertEqual(first.handle(SPEECH, "en", "panel")["reply"], "Arm the system? Say yes to confirm.")
         first._stt = engine_saying("yes")
         self.assertEqual(first.handle(SPEECH, "en", "panel")["reply"], "System armed.")
         self.assertEqual(server.asked[-1], ("arm the system", "en", "tok-1"))
@@ -113,7 +113,7 @@ class TurnTests(unittest.TestCase):
                 request = urllib.request.Request(f"http://127.0.0.1:{httpd.server_address[1]}/v1/turn", data=SPEECH, method="POST",
                                                  headers={"X-Armor-Voice-Token": TOKEN, "Content-Type": "audio/L16;rate=16000", "X-Armor-Language": "en", "X-Armor-Client": client})
                 return json.loads(urllib.request.urlopen(request, timeout=10).read())
-            self.assertEqual(post("panel-1")["reply"], "Please confirm")
+            self.assertEqual(post("panel-1")["reply"], "Arm the system? Say yes to confirm.")
             service._stt = engine_saying("yes")
             post("panel-2")
             self.assertEqual(server.asked[-1][2], None, "another panel's yes confirms nothing")

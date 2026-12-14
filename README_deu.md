@@ -86,7 +86,7 @@ Der Text, der aus einer Spracherkennung kommt, ist eine *nicht vertrauenswürdig
 
 * Er erkennt oder synthetisiert keine Sprache: Das sind Programme, die die Installation wählt.
 * Er schaltet nichts scharf, unscharf oder stumm: Ein akzeptierter Befehl ist eine Empfehlung an ARMOR-SERVER.
-* Er schaltet vom Wandpanel aus nie unscharf: Die PIN wird auf dem Bildschirm getippt, nie laut gesprochen.
+* Es schaltet nicht von sich aus vom Wandpanel unscharf: nur wenn die Richtlinie des Servers es erlaubt (ohne PIN), und immer erst nach einem gesprochenen Ja auf eine Frage, die die Aktion nennt.
 
 ## 🧩 Rolle in A.R.M.O.R.
 
@@ -105,7 +105,7 @@ Der Text, der aus einer Spracherkennung kommt, ist eine *nicht vertrauenswürdig
   <img src="images/architecture.svg" alt="Architektur von ARMOR-VOICE-AI: Aufrufer, ARMOR-SERVER, der Sprachdienst mit seinen Modulen und die von der Installation gewählten Sprach-Engines" width="100%">
 </p>
 
-**Ein gesprochener Turn, der das System scharf schaltet** (das Panel wird zweimal gefragt, und Unscharfschalten wird abgelehnt):
+**Ein gesprochener Turn, der das System scharf schaltet** (das Panel wird zweimal gefragt; Unscharfschalten geht genauso, wenn die Richtlinie des Servers es erlaubt):
 
 <p align="center">
   <img src="images/turn-sequence.svg" alt="A spoken turn that arms the system: the wall panel, ARMOR-VOICE-AI, ARMOR-SERVER and the speech engines, in eleven numbered messages over two turns" width="100%">
@@ -132,7 +132,7 @@ sequenceDiagram
     V->>S: /api/v1/voice/command {text, confirmation}
     S-->>V: accepted
     V-->>P: "Command accepted"
-    Note over V,S: "disarm" is refused here: it needs a PIN, typed on the screen
+    Note over V,S: "disarm" from the panel needs the server policy panel_disarm=voice
 ```
 
 </details>
@@ -196,7 +196,7 @@ Die PIN (4 bis 12 Ziffern, `ARMOR_VOICE_SILENCE_PIN`) wird in konstanter Zeit ve
 
 ### Der Turn des Wandpanels
 
-`POST /v1/turn` nimmt das Audio eines Turns entgegen, führt den Spracherkennungsbefehl aus, gibt die Wörter an die Sprachroute von ARMOR-SERVER und antwortet mit dem Gehörten, dem zu Sagenden und, wenn ein Sprachsynthesebefehl konfiguriert ist, einer Aufnahme davon. Das Panel hat keine Tastatur, daher wird die Frage von `arm` pro Panel 30 Sekunden lang gemerkt, und der nächste Turn, der *Ja* sagt (in der Sprache des Panels), bestätigt sie, der nächste, der *Nein* sagt, bricht sie ab. Antwortet der Server `disarm`, antwortet der Turn, dass zum Unscharfschalten die PIN auf dem Bildschirm nötig ist. Nach neun Sekunden Zuhörzeit wird dem Server nichts mehr gefragt (das Panel gibt nach zwölf auf), sodass sich das, was der Person gesagt wurde, und das, was das Haus tat, nicht widersprechen können.
+`POST /v1/turn` nimmt das Audio eines Turns entgegen, führt den Spracherkennungsbefehl aus, gibt die Wörter an die Sprachroute von ARMOR-SERVER und antwortet mit dem Gehörten, dem zu Sagenden und, wenn ein Sprachsynthesebefehl konfiguriert ist, einer Aufnahme davon. Das Panel hat keine Tastatur, daher wird die Frage von `arm` (oder `disarm`) pro Panel 30 Sekunden lang gemerkt, und der nächste Turn, der *Ja* sagt (in der Sprache des Panels), bestätigt sie, der nächste, der *Nein* sagt, bricht sie ab. `disarm` wird vom Panel nur angenommen, wenn die Richtlinie des Servers `panel_disarm: voice` sagt; sonst antwortet der Turn, dass zum Unscharfschalten die PIN auf dem Bildschirm nötig ist. Nach neun Sekunden Zuhörzeit wird dem Server nichts mehr gefragt (das Panel gibt nach zwölf auf), sodass sich das, was der Person gesagt wurde, und das, was das Haus tat, nicht widersprechen können.
 
 ### Aufgezeichnete Entscheidungen
 
@@ -217,7 +217,7 @@ Mit `--audit-file` eine JSON-Zeile pro Entscheidung: Zeit, Absicht, Ergebnis und
 | Protokolle verraten, was gesagt wurde | Nie protokolliert; das Audit enthält nur einen Hash |
 | Ein veralteter Turn handelt zu spät | Nach neun Sekunden wird nichts mehr ausgeführt (504) |
 
-Unscharfschalten per Sprache geschieht **nie** vom Wandpanel aus. Aus der App folgt es dem `ARMOR_DISARM_PIN` des Servers (setze ihn auf `required`). Nichts davon ist eine zertifizierte Sicherheitsfunktion: Ein akzeptierter Befehl ist eine Empfehlung, die ARMOR-SERVER weiterhin authentifiziert und autorisiert. Lies [docs/SAFETY.md](docs/SAFETY.md) für die vollständigen Regeln und [SECURITY.md](SECURITY.md), um eine Schwachstelle zu melden.
+Unscharfschalten per Sprache verlangt standardmäßig **keine PIN**: Nach einem gesprochenen Ja wird es vom Panel, vom Telefon oder aus einem geschriebenen Befehl ausgeführt. Die Option `voice.disarm_pin_required` von ARMOR-SERVER (oder `alarm.disarm_pin` auf `always`) verlangt die PIN wieder. Wer in der Nähe eines Mikrofons zu hören ist, kann unscharf schalten: Schalten Sie die Option ein, wenn das nicht akzeptabel ist. Nichts davon ist eine zertifizierte Sicherheitsfunktion: Ein akzeptierter Befehl ist eine Empfehlung, die ARMOR-SERVER weiterhin authentifiziert und autorisiert. Lies [docs/SAFETY.md](docs/SAFETY.md) für die vollständigen Regeln und [SECURITY.md](SECURITY.md), um eine Schwachstelle zu melden.
 
 ## 🔌 Schnittstellen
 

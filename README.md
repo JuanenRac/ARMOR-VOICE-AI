@@ -86,7 +86,7 @@ The text that comes out of a speech recogniser is *untrusted input*. So it is no
 
 * It does not recognise or synthesise speech: those are programs the installation chooses.
 * It does not arm, disarm or silence anything: an accepted command is a recommendation to ARMOR-SERVER.
-* It does not disarm from the wall panel at all: the PIN is typed on the screen, never said aloud.
+* It does not disarm from the wall panel on its own: only when the server's policy allows it (no PIN asked), and always after a spoken yes to a question that names the action.
 
 ## 🧩 Role in A.R.M.O.R.
 
@@ -105,7 +105,7 @@ The text that comes out of a speech recogniser is *untrusted input*. So it is no
   <img src="images/architecture.svg" alt="ARMOR-VOICE-AI architecture: callers, ARMOR-SERVER, the voice service with its modules, and the speech engines chosen by the installation" width="100%">
 </p>
 
-**A spoken turn that arms the system** (the panel is asked twice, and disarming is refused):
+**A spoken turn that arms the system** (the panel is asked twice; disarming goes the same way when the server's policy allows it):
 
 <p align="center">
   <img src="images/turn-sequence.svg" alt="A spoken turn that arms the system: the wall panel, ARMOR-VOICE-AI, ARMOR-SERVER and the speech engines, in eleven numbered messages over two turns" width="100%">
@@ -132,7 +132,7 @@ sequenceDiagram
     V->>S: /api/v1/voice/command {text, confirmation}
     S-->>V: accepted
     V-->>P: "Command accepted"
-    Note over V,S: "disarm" is refused here: it needs a PIN, typed on the screen
+    Note over V,S: "disarm" from the panel needs the server policy panel_disarm=voice
 ```
 
 </details>
@@ -196,7 +196,7 @@ The PIN (4 to 12 digits, `ARMOR_VOICE_SILENCE_PIN`) is compared in constant time
 
 ### The wall-panel turn
 
-`POST /v1/turn` takes the audio of one turn, runs the speech-to-text command, gives the words to ARMOR-SERVER's voice route, and answers with what was heard, what to say and, when a text-to-speech command is configured, a recording of it. The panel has no keyboard, so the question of `arm` is remembered per panel for 30 seconds and the next turn that says *yes* (in the language of the panel) confirms it and the next that says *no* cancels it. If the server answers `disarm`, the turn answers that disarming needs the PIN on the screen. Past nine seconds of listening nothing is asked of the server (the panel gives up at twelve), so what the person was told and what the house did cannot disagree.
+`POST /v1/turn` takes the audio of one turn, runs the speech-to-text command, gives the words to ARMOR-SERVER's voice route, and answers with what was heard, what to say and, when a text-to-speech command is configured, a recording of it. The panel has no keyboard, so the question of `arm` (or `disarm`) is remembered per panel for 30 seconds and the next turn that says *yes* (in the language of the panel) confirms it and the next that says *no* cancels it. `disarm` is taken from the panel only when the server's policy says `panel_disarm: voice`; otherwise the turn answers that disarming needs the PIN on the screen. Past nine seconds of listening nothing is asked of the server (the panel gives up at twelve), so what the person was told and what the house did cannot disagree.
 
 ### Decisions on record
 
@@ -217,7 +217,7 @@ With `--audit-file`, one JSON line per decision: time, intent, outcome and a key
 | Logs reveal what was said | Never logged; the audit has a hash only |
 | A stale turn acts late | Past nine seconds nothing is executed (504) |
 
-Disarming by voice is **never** done from the wall panel. From the app it follows the server's `ARMOR_DISARM_PIN` (set it to `required`). Nothing here is a safety function: an accepted command is a recommendation that ARMOR-SERVER still authenticates and authorises. Read [docs/SAFETY.md](docs/SAFETY.md) for the full rules and [SECURITY.md](SECURITY.md) to report a vulnerability.
+Disarming by voice asks **no PIN** by default: after a spoken yes it is carried out from the panel, the phone or a written command. ARMOR-SERVER's option `voice.disarm_pin_required` (or `alarm.disarm_pin` `always`) asks for the PIN again. Anybody who can be heard near a microphone can then disarm: turn the option on if that is not acceptable. Nothing here is a safety function: an accepted command is a recommendation that ARMOR-SERVER still authenticates and authorises. Read [docs/SAFETY.md](docs/SAFETY.md) for the full rules and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## 🔌 Interfaces
 
@@ -390,7 +390,7 @@ It is plain Python: nothing to compile. The version lives in `pyproject.toml`, i
 | 501 `server_not_configured` | No server address or token | Set `ARMOR_VOICE_SERVER_URL` and `ARMOR_VOICE_SERVER_TOKEN` |
 | 502 `engine_failed` | The engine failed, timed out or answered too much (or a TTS WAV that is not 16 kHz 16-bit mono) | Run it by hand with the same input |
 | 504 `turn_too_slow` | The speech engine took more than nine seconds | Use a faster model; nothing was executed |
-| "Disarming needs your PIN" | Disarming is never done by voice from the panel | Use the screen |
+| "Disarming needs your PIN" | The server asks a PIN to disarm (`voice.disarm_pin_required` on, or `alarm.disarm_pin` `always`) | Use the screen |
 | A spoken "yes" does nothing | The question was not remembered (it took over 12 s to ask, more than 30 s passed, or another panel answered) | Say the command again |
 
 ## 📂 Repository Structure

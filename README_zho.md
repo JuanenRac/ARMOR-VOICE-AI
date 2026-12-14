@@ -86,7 +86,7 @@ ARMOR-VOICE-AI 是 A.R.M.O.R. 中负责把**人说的话转换为十六个命令
 
 * 它不识别也不合成语音：这些是由安装方选择的程序。
 * 它不布防、不撤防，也不静音任何东西：被接受的命令只是对 ARMOR-SERVER 的一个建议。
-* 它绝不从壁挂面板撤防：PIN 在屏幕上输入，绝不口述。
+* 它不会自行从壁挂面板撤防：只有当服务器策略允许时（不要求 PIN），并且总是在对点明该操作的问题说“是”之后。
 
 ## 🧩 在 A.R.M.O.R. 中的角色
 
@@ -105,7 +105,7 @@ ARMOR-VOICE-AI 是 A.R.M.O.R. 中负责把**人说的话转换为十六个命令
   <img src="images/architecture.svg" alt="ARMOR-VOICE-AI architecture: callers, ARMOR-SERVER, the voice service with its modules, and the speech engines chosen by the installation" width="100%">
 </p>
 
-**一个完成布防的语音轮次**（面板会被询问两次，撤防会被拒绝）：
+**一个完成布防的语音轮次**（面板会被询问两次；当服务器策略允许时，撤防走同样的流程）：
 
 <p align="center">
   <img src="images/turn-sequence.svg" alt="A spoken turn that arms the system: the wall panel, ARMOR-VOICE-AI, ARMOR-SERVER and the speech engines, in eleven numbered messages over two turns" width="100%">
@@ -132,7 +132,7 @@ sequenceDiagram
     V->>S: /api/v1/voice/command {text, confirmation}
     S-->>V: accepted
     V-->>P: "Command accepted"
-    Note over V,S: "disarm" is refused here: it needs a PIN, typed on the screen
+    Note over V,S: "disarm" from the panel needs the server policy panel_disarm=voice
 ```
 
 </details>
@@ -196,7 +196,7 @@ PIN（4 到 12 位数字，`ARMOR_VOICE_SILENCE_PIN`）以恒定时间比较，�
 
 ### 壁挂面板轮次
 
-`POST /v1/turn` 接收一个轮次的音频，运行语音转文字命令，把文字交给 ARMOR-SERVER 的语音路由，并返回听到的内容、要说的话，以及在配置了文字转语音命令时的一段录音。面板没有键盘，所以 `arm` 的询问会按面板记住 30 秒，之后说*是*（使用面板的语言）的下一个轮次会确认它，说*否*的下一个轮次会取消它。如果服务器回答 `disarm`，该轮次会回答撤防需要在屏幕上输入 PIN。收听超过九秒后不再询问服务器（面板在十二秒时放弃），因此对人说的话和房子实际做的事不会相互矛盾。
+`POST /v1/turn` 接收一个轮次的音频，运行语音转文字命令，把文字交给 ARMOR-SERVER 的语音路由，并返回听到的内容、要说的话，以及在配置了文字转语音命令时的一段录音。面板没有键盘，所以 `arm`（或 `disarm`）的询问会按面板记住 30 秒，之后说*是*（使用面板的语言）的下一个轮次会确认它，说*否*的下一个轮次会取消它。只有当服务器策略为 `panel_disarm: voice` 时，面板上的 `disarm` 才会被接受；否则该轮次会回答撤防需要在屏幕上输入 PIN。收听超过九秒后不再询问服务器（面板在十二秒时放弃），因此对人说的话和房子实际做的事不会相互矛盾。
 
 ### 决策记录
 
@@ -217,7 +217,7 @@ PIN（4 到 12 位数字，`ARMOR_VOICE_SILENCE_PIN`）以恒定时间比较，�
 | 日志泄露说过的话 | 绝不记录；审计中只有哈希 |
 | 过期的轮次延迟执行 | 超过九秒后不执行任何东西（504） |
 
-语音撤防**绝不会**从壁挂面板进行。从应用发起时，则遵循服务器的 `ARMOR_DISARM_PIN`（将其设为 `required`）。这里的一切都不是安全功能：被接受的命令只是一个建议，ARMOR-SERVER 仍会对其认证和授权。完整规则请阅读 [docs/SAFETY.md](docs/SAFETY.md)，报告漏洞请见 [SECURITY.md](SECURITY.md)。
+语音撤防默认**不要求 PIN**：说“是”之后即可从面板、手机或文字命令执行。ARMOR-SERVER 的选项 `voice.disarm_pin_required`（或把 `alarm.disarm_pin` 设为 `always`）会重新要求 PIN。任何能在麦克风附近被听到的人都可以撤防：如果这不可接受，请打开该选项。 这里的一切都不是安全功能：被接受的命令只是一个建议，ARMOR-SERVER 仍会对其认证和授权。完整规则请阅读 [docs/SAFETY.md](docs/SAFETY.md)，报告漏洞请见 [SECURITY.md](SECURITY.md)。
 
 ## 🔌 接口
 
@@ -390,7 +390,7 @@ GitHub Actions 在每次 push 和 pull request 时运行 A.R.M.O.R. 基线：先
 | 501 `server_not_configured` | 没有服务器地址或令牌 | 设置 `ARMOR_VOICE_SERVER_URL` 和 `ARMOR_VOICE_SERVER_TOKEN` |
 | 502 `engine_failed` | 引擎失败、超时或输出过多（或文字转语音的 WAV 不是 16 kHz 16 位单声道） | 用相同的输入手动运行它 |
 | 504 `turn_too_slow` | 语音引擎耗时超过九秒 | 使用更快的模型；没有执行任何东西 |
-| “Disarming needs your PIN” | 撤防绝不能通过面板上的语音完成 | 使用屏幕 |
+| “Disarming needs your PIN” | 服务器要求 PIN 才能撤防（`voice.disarm_pin_required` 已开启，或 `alarm.disarm_pin` 为 `always`） | 使用屏幕 |
 | 说出的“是”没有任何反应 | 询问没有被记住（询问耗时超过 12 秒、已超过 30 秒，或由另一个面板作答） | 重新说一遍命令 |
 
 ## 📂 仓库结构

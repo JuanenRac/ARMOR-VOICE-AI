@@ -60,6 +60,25 @@ def mode_from_header(raw: str | None) -> str:
         return DOUBLE_TURN
 
 
+def disarm_by_voice(policy: object) -> bool:
+    """Whether the server lets the wall panel disarm by voice: only the exact value `"panel_disarm": "voice"`. A policy that is missing, older or unreadable keeps disarming on the screen."""
+    return isinstance(policy, dict) and policy.get("panel_disarm") == "voice"
+
+
+def policy_from_header(raw: str | None) -> dict[str, str] | None:
+    """The whole policy of the `X-Armor-Policy` header as the turn reads it; no header is no policy."""
+    if raw is None:
+        return None
+    policy = {"silence_confirmation": mode_from_header(raw)}
+    if len(raw.encode("utf-8", "replace")) <= MAX_POLICY_BYTES:
+        try:
+            if disarm_by_voice(json.loads(raw)):
+                policy["panel_disarm"] = "voice"
+        except ValueError:
+            pass
+    return policy
+
+
 # ---- the spoken PIN -------------------------------------------------------------------------------------------------------------------------------
 
 #: Digit words per language, as `normalize_text` leaves them (lower case, no accents). A word that is not here is ignored when a PIN is read, so "my PIN is one two three four" works.

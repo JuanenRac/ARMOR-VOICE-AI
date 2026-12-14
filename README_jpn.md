@@ -86,7 +86,7 @@ ARMOR-VOICE-AI は A.R.M.O.R. の一部で、**人が話したことを 16 の�
 
 * 音声の認識も合成もしません。それは設備が選ぶプログラムです。
 * 警戒、解除、サイレンスは一切しません。受け入れられたコマンドは ARMOR-SERVER への推奨です。
-* 壁面パネルからの解除は一切行いません。PIN は画面で入力するもので、声には出しません。
+* 壁面パネルから勝手に解除することはありません。サーバーのポリシーが許可し（PIN 不要）、かつ操作名を含む質問に「はい」と答えた後だけです。
 
 ## 🧩 A.R.M.O.R. での役割
 
@@ -105,7 +105,7 @@ ARMOR-VOICE-AI は A.R.M.O.R. の一部で、**人が話したことを 16 の�
   <img src="images/architecture.svg" alt="ARMOR-VOICE-AI architecture: callers, ARMOR-SERVER, the voice service with its modules, and the speech engines chosen by the installation" width="100%">
 </p>
 
-**システムを警戒状態にする音声ターン**（パネルには 2 回尋ね、解除は拒否されます）：
+**システムを警戒状態にする音声ターン**（パネルには 2 回尋ねます。サーバーのポリシーが許可すれば解除も同じ流れです）：
 
 <p align="center">
   <img src="images/turn-sequence.svg" alt="A spoken turn that arms the system: the wall panel, ARMOR-VOICE-AI, ARMOR-SERVER and the speech engines, in eleven numbered messages over two turns" width="100%">
@@ -132,7 +132,7 @@ sequenceDiagram
     V->>S: /api/v1/voice/command {text, confirmation}
     S-->>V: accepted
     V-->>P: "Command accepted"
-    Note over V,S: "disarm" is refused here: it needs a PIN, typed on the screen
+    Note over V,S: "disarm" from the panel needs the server policy panel_disarm=voice
 ```
 
 </details>
@@ -196,7 +196,7 @@ PIN（4〜12 桁、`ARMOR_VOICE_SILENCE_PIN`）は一定時間で比較され、
 
 ### 壁面パネルのターン
 
-`POST /v1/turn` は 1 ターン分の音声を受け取り、音声からテキストへのコマンドを実行し、その言葉を ARMOR-SERVER の音声ルートへ渡して、聞き取った内容、返すべき言葉、そしてテキストから音声へのコマンドが設定されていればその録音を返します。パネルにはキーボードがないため、`arm` の質問はパネルごとに 30 秒間記憶され、次に*はい*（パネルの言語で）と言うターンが確認し、*いいえ*と言うターンが取り消します。サーバーが `disarm` と答えた場合、そのターンは、解除には画面での PIN が必要だと返します。聞き取りに 9 秒を超えるとサーバーには何も問い合わせません（パネルは 12 秒で諦めます）。そのため、人に伝えた内容と家が実際にしたことが食い違うことはありません。
+`POST /v1/turn` は 1 ターン分の音声を受け取り、音声からテキストへのコマンドを実行し、その言葉を ARMOR-SERVER の音声ルートへ渡して、聞き取った内容、返すべき言葉、そしてテキストから音声へのコマンドが設定されていればその録音を返します。パネルにはキーボードがないため、`arm`（または `disarm`）の質問はパネルごとに 30 秒間記憶され、次に*はい*（パネルの言語で）と言うターンが確認し、*いいえ*と言うターンが取り消します。パネルからの `disarm` は、サーバーのポリシーが `panel_disarm: voice` のときだけ受け付けます。それ以外では、解除には画面での PIN が必要だと返します。聞き取りに 9 秒を超えるとサーバーには何も問い合わせません（パネルは 12 秒で諦めます）。そのため、人に伝えた内容と家が実際にしたことが食い違うことはありません。
 
 ### 判断の記録
 
@@ -217,7 +217,7 @@ PIN（4〜12 桁、`ARMOR_VOICE_SILENCE_PIN`）は一定時間で比較され、
 | ログから話した内容が分かる | 記録しない。監査にはハッシュのみ |
 | 古くなったターンが遅れて動く | 9 秒を超えたら何も実行しない（504） |
 
-音声での解除は、壁面パネルからは**決して**行いません。アプリからはサーバーの `ARMOR_DISARM_PIN` に従います（`required` に設定してください）。ここにある何ものも安全機能ではありません。受け入れられたコマンドは推奨であり、ARMOR-SERVER が引き続き認証と認可を行います。完全なルールは [docs/SAFETY.md](docs/SAFETY.md)、脆弱性の報告は [SECURITY.md](SECURITY.md) をお読みください。
+音声での解除は、既定では **PIN を求めません**。「はい」と答えると、パネル、電話、文字コマンドから実行されます。ARMOR-SERVER のオプション `voice.disarm_pin_required`（または `alarm.disarm_pin` を `always`）で PIN を再び求めます。マイクの近くで声が届く人は誰でも解除できます。許容できない場合はオプションを有効にしてください。 ここにある何ものも安全機能ではありません。受け入れられたコマンドは推奨であり、ARMOR-SERVER が引き続き認証と認可を行います。完全なルールは [docs/SAFETY.md](docs/SAFETY.md)、脆弱性の報告は [SECURITY.md](SECURITY.md) をお読みください。
 
 ## 🔌 インターフェース
 
@@ -390,7 +390,7 @@ GitHub Actions は、push と pull request のたびに A.R.M.O.R. のベース�
 | 501 `server_not_configured` | サーバーのアドレスまたはトークンがない | `ARMOR_VOICE_SERVER_URL` と `ARMOR_VOICE_SERVER_TOKEN` を設定する |
 | 502 `engine_failed` | エンジンが失敗した、タイムアウトした、または出力が多すぎた（あるいはテキストから音声への WAV が 16 kHz 16 ビットモノラルではない） | 同じ入力で手動実行してみる |
 | 504 `turn_too_slow` | 音声エンジンが 9 秒以上かかった | より速いモデルを使う。何も実行されていない |
-| "Disarming needs your PIN" | パネルからの音声による解除は一切行われない | 画面を使う |
+| "Disarming needs your PIN" | サーバーが解除に PIN を求めています（`voice.disarm_pin_required` が有効、または `alarm.disarm_pin` が `always`） | 画面を使う |
 | 話した「はい」が何も起こさない | 質問が記憶されていなかった（質問に 12 秒超かかった、30 秒以上経過した、または別のパネルが答えた） | コマンドをもう一度言う |
 
 ## 📂 リポジトリの構成

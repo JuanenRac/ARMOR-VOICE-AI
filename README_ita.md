@@ -86,7 +86,7 @@ Il testo che esce da un riconoscitore vocale è un *input non attendibile*. Perc
 
 * Non riconosce né sintetizza la voce: sono programmi scelti dall'installazione.
 * Non inserisce, non disinserisce e non silenzia nulla: un comando accettato è una raccomandazione per ARMOR-SERVER.
-* Non disinserisce mai dal pannello a parete: il PIN si digita sullo schermo, non si dice mai ad alta voce.
+* Non disinserisce dal pannello a parete di propria iniziativa: solo quando la politica del server lo consente (senza PIN), e sempre dopo un sì detto a una domanda che nomina l'azione.
 
 ## 🧩 Ruolo in A.R.M.O.R.
 
@@ -105,7 +105,7 @@ Il testo che esce da un riconoscitore vocale è un *input non attendibile*. Perc
   <img src="images/architecture.svg" alt="Architettura di ARMOR-VOICE-AI: i chiamanti, ARMOR-SERVER, il servizio vocale con i suoi moduli e i motori vocali scelti dall'installazione" width="100%">
 </p>
 
-**Un turno vocale che inserisce il sistema** (al pannello si chiede due volte, e il disinserimento viene rifiutato):
+**Un turno vocale che inserisce il sistema** (al pannello si chiede due volte; il disinserimento segue la stessa strada quando la politica del server lo consente):
 
 <p align="center">
   <img src="images/turn-sequence.svg" alt="A spoken turn that arms the system: the wall panel, ARMOR-VOICE-AI, ARMOR-SERVER and the speech engines, in eleven numbered messages over two turns" width="100%">
@@ -132,7 +132,7 @@ sequenceDiagram
     V->>S: /api/v1/voice/command {text, confirmation}
     S-->>V: accepted
     V-->>P: "Command accepted"
-    Note over V,S: "disarm" is refused here: it needs a PIN, typed on the screen
+    Note over V,S: "disarm" from the panel needs the server policy panel_disarm=voice
 ```
 
 </details>
@@ -196,7 +196,7 @@ Il PIN (da 4 a 12 cifre, `ARMOR_VOICE_SILENCE_PIN`) è confrontato in tempo cost
 
 ### Il turno del pannello a parete
 
-`POST /v1/turn` riceve l'audio di un turno, esegue il comando di riconoscimento vocale, passa le parole alla rotta vocale di ARMOR-SERVER e risponde con ciò che è stato sentito, ciò che va detto e, quando è configurato un comando di sintesi vocale, una registrazione della risposta. Il pannello non ha tastiera, quindi la domanda di `arm` viene ricordata per pannello per 30 secondi e il turno successivo che dice *sì* (nella lingua del pannello) la conferma, mentre quello che dice *no* la annulla. Se il server risponde `disarm`, il turno risponde che per disinserire serve il PIN sullo schermo. Oltre i nove secondi di ascolto non si chiede nulla al server (il pannello rinuncia a dodici), così ciò che è stato detto alla persona e ciò che ha fatto la casa non possono contraddirsi.
+`POST /v1/turn` riceve l'audio di un turno, esegue il comando di riconoscimento vocale, passa le parole alla rotta vocale di ARMOR-SERVER e risponde con ciò che è stato sentito, ciò che va detto e, quando è configurato un comando di sintesi vocale, una registrazione della risposta. Il pannello non ha tastiera, quindi la domanda di `arm` (o `disarm`) viene ricordata per pannello per 30 secondi e il turno successivo che dice *sì* (nella lingua del pannello) la conferma, mentre quello che dice *no* la annulla. `disarm` è accettato dal pannello solo quando la politica del server dice `panel_disarm: voice`; altrimenti il turno risponde che per disinserire serve il PIN sullo schermo. Oltre i nove secondi di ascolto non si chiede nulla al server (il pannello rinuncia a dodici), così ciò che è stato detto alla persona e ciò che ha fatto la casa non possono contraddirsi.
 
 ### Decisioni registrate
 
@@ -217,7 +217,7 @@ Con `--audit-file`, una riga JSON per decisione: ora, intento, esito e un'impron
 | I log rivelano ciò che è stato detto | Mai registrato; l'audit contiene solo un hash |
 | Un turno scaduto agisce in ritardo | Oltre i nove secondi non viene eseguito nulla (504) |
 
-Il disinserimento a voce **non** avviene mai dal pannello a parete. Dall'app segue l'`ARMOR_DISARM_PIN` del server (impostalo su `required`). Nulla qui è una funzione di sicurezza certificata: un comando accettato è una raccomandazione che ARMOR-SERVER autentica e autorizza comunque. Leggi [docs/SAFETY.md](docs/SAFETY.md) per le regole complete e [SECURITY.md](SECURITY.md) per segnalare una vulnerabilità.
+Disinserire a voce **non chiede il PIN** per impostazione predefinita: dopo un sì viene eseguito dal pannello, dal telefono o da un comando scritto. L'opzione `voice.disarm_pin_required` di ARMOR-SERVER (o `alarm.disarm_pin` su `always`) torna a chiedere il PIN. Chiunque si faccia sentire vicino a un microfono può disinserire: attivare l'opzione se non è accettabile. Nulla qui è una funzione di sicurezza certificata: un comando accettato è una raccomandazione che ARMOR-SERVER autentica e autorizza comunque. Leggi [docs/SAFETY.md](docs/SAFETY.md) per le regole complete e [SECURITY.md](SECURITY.md) per segnalare una vulnerabilità.
 
 ## 🔌 Interfacce
 

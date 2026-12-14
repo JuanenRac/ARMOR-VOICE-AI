@@ -10,7 +10,8 @@ Nothing here understands speech or says it by itself: the engines are programs t
 standard input and writes standard output) and they are given in the environment, without a shell. Without an engine the turn says so (`stt_unavailable`) instead of inventing a transcript.
 
 The panel has no keyboard, so the confirmation of "arm the system" is spoken: the service remembers the question it asked this client for half a minute and takes the next turn that
-says yes (in the language of the panel) as the confirmation, and the next that says no as a refusal. Disarming is never done from here: it needs the PIN of a person, and a PIN is not said aloud.
+says yes (in the language of the panel) as the confirmation, and the next that says no as a refusal. Disarming is done from here, with the same spoken yes, only when the server's policy says so
+(`"panel_disarm": "voice"`); otherwise it needs the PIN of a person on the screen, and a PIN is not said aloud.
 """
 
 from __future__ import annotations
@@ -34,10 +35,10 @@ from dataclasses import dataclass
 from shlex import split as shell_split
 
 from .confirmation import ConfirmationSigner
-from .intent import RISK, SILENCE, normalize_text, parse_intent
+from .intent import RISK, SILENCE, allowed_from_panel, compact, normalize_text, parse_intent
 from . import suggest as _suggest
 from .silence_policy import (ASK_CHALLENGE, ASK_PIN, ASK_YES, CHALLENGE, CHALLENGE_VALIDITY_S, DOUBLE_TURN, DOUBLE_TURN_VALIDITY_S, LOCKED, NO_PIN_SET, OFF, PIN, PIN_VALIDITY_S, WRONG_CHALLENGE, WRONG_PIN,
-                             ChallengeGuard, PinGuard, mode_from_policy, spoken_digits)
+                             ChallengeGuard, PinGuard, disarm_by_voice, mode_from_policy, spoken_digits)
 
 MAX_AUDIO_BYTES = 480_000          # fifteen seconds of 16 kHz, 16-bit mono
 MAX_REPLY_AUDIO_BYTES = 190_000    # what the panel accepts to play: it takes at most 256 KB of answer in all, and the audio goes as base64 (4/3 of its size) inside a JSON
@@ -67,6 +68,8 @@ NO = _normalised(_NO_RAW)
 
 def says(words: str, entries: tuple[str, ...], language: str) -> bool:
     """Whether what was heard (already normalised) is one of the entries, alone or followed by something polite ("yes please", "si por favor" - the filler is gone already, so "oui vas y")."""
+    if language in ("ja", "zh"):
+        words = compact(words)
     for entry in entries:
         if words == entry or words.startswith(entry + " ") or (language in ("ja", "zh") and words.startswith(entry)):
             return True
@@ -77,6 +80,15 @@ DISARM_REFUSED = {"en": "Disarming needs your PIN: do it on the screen.", "es": 
                   "fr": "Pour désarmer il faut votre PIN : faites-le sur l'écran.", "it": "Per disarmare serve il tuo PIN: fallo sullo schermo.", "ja": "解除には PIN が必要です。画面で操作してください。", "zh": "撤防需要 PIN，请在屏幕上操作。", "pt": "Para desarmar é preciso o seu PIN: faça-o no ecrã."}
 CANCELLED = {"en": "Cancelled.", "es": "Cancelado.", "de": "Abgebrochen.", "fr": "Annulé.", "it": "Annullato.", "ja": "キャンセルしました。", "zh": "已取消。", "pt": "Cancelado."}
 NOTHING_HEARD = {"en": "I did not hear anything.", "es": "No he oído nada.", "de": "Ich habe nichts gehört.", "fr": "Je n'ai rien entendu.", "it": "Non ho sentito nulla.", "ja": "聞き取れませんでした。", "zh": "没有听到内容。", "pt": "Não ouvi nada."}
+
+
+#: The question asked before arming or disarming. It names the action, because a recogniser can hear one for the other ("desactiva" as "activa"): the person must be able to say no.
+ASK_CONFIRM = {
+    "arm": {"en": "Arm the system? Say yes to confirm.", "es": "¿Armar el sistema? Di sí para confirmar.", "de": "System scharfschalten? Sag ja zum Bestätigen.", "fr": "Armer le système ? Dites oui pour confirmer.",
+            "it": "Armare il sistema? Di' sì per confermare.", "ja": "警備を開始しますか？はい、と言ってください。", "zh": "要布防吗？请说是来确认。", "pt": "Armar o sistema? Diga sim para confirmar."},
+    "disarm": {"en": "Disarm the system? Say yes to confirm.", "es": "¿Desarmar el sistema? Di sí para confirmar.", "de": "System entschärfen? Sag ja zum Bestätigen.", "fr": "Désarmer le système ? Dites oui pour confirmer.",
+               "it": "Disarmare il sistema? Di' sì per confermare.", "ja": "警備を解除しますか？はい、と言ってください。", "zh": "要撤防吗？请说是来确认。", "pt": "Desarmar o sistema? Diga sim para confirmar."},
+}
 
 
 class TurnError(Exception):
@@ -321,6 +333,7 @@ class TurnService:
                 pass
         words = normalize_text(heard)
         mode = mode_from_policy(policy)
+        voice_disarm = disarm_by_voice(policy)
         waiting = self._take_silence_wait(client)
         if waiting is not None:
             original, waiting_mode = waiting
@@ -364,7 +377,7 @@ class TurnService:
             ask = {PIN: ASK_PIN, CHALLENGE: ASK_CHALLENGE}.get(mode, ASK_YES)
             return self._answer(heard, ask[language], language, challenge=number)
         spoken_intent = parse_intent(heard)
-        if isinstance(spoken_intent, str) and spoken_intent in RISK and not RISK[spoken_intent].allowed_from_panel:
+        if isinstance(spoken_intent, str) and spoken_intent in RISK and not allowed_from_panel(spoken_intent, voice_disarm):
             self._take_pending(client)   # the matrix says this is for the screen: the server is not asked at all (the check of _finish stays as the second barrier)
             return self._answer(heard, DISARM_REFUSED[language], language)
         offered = self._take_suggestion(client)
@@ -372,7 +385,7 @@ class TurnService:
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
             if says(words, YES.get(language, ()), language):
-                return self._finish(heard, self._ask(offered, language, None), language, client, started, offered)
+                return self._finish(heard, self._ask(offered, language, None), language, client, started, offered, voice_disarm)
             # anything else is a new command: the offer is dropped
         pending = self._take_pending(client)
         if pending is not None:
@@ -380,7 +393,7 @@ class TurnService:
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
             if says(words, YES.get(language, ()), language):
-                return self._finish(heard, self._ask(original, language, token), language, client, started, original)
+                return self._finish(heard, self._ask(original, language, token), language, client, started, original, voice_disarm)
             # anything else is a new command: the question that was waiting is dropped
         if spoken_intent is None and _suggest.enabled():
             near = _suggest.suggest(words, language, _suggest.min_ratio())
@@ -388,7 +401,7 @@ class TurnService:
                 with self._lock:
                     self._suggested[client] = (near, self._now() + _suggest.ttl_s())
                 return self._answer(heard, _suggest.ASK[language].format(phrase=near), language)
-        return self._finish(heard, self._ask(heard, language, None), language, client, started)
+        return self._finish(heard, self._ask(heard, language, None), language, client, started, voice_disarm=voice_disarm)
 
     def _take_suggestion(self, client: str) -> str | None:
         with self._lock:
@@ -417,17 +430,21 @@ class TurnService:
             return ask(original, language, self._signer.issue(SILENCE, f"panel:{panel}" if panel else "operator"))
         return answer
 
-    def _finish(self, heard: str, answer: dict[str, object], language: str, client: str, started: float | None = None, original: str | None = None) -> dict[str, object]:
+    def _finish(self, heard: str, answer: dict[str, object], language: str, client: str, started: float | None = None, original: str | None = None,
+                voice_disarm: bool = False) -> dict[str, object]:
         """`heard` is what the person just said (a yes, or nothing for a PIN); `original` is the order that was waiting for that proof. When the answer asks for one more confirmation it
         is the ORDER that is kept for it, never the proof: keeping the yes would send "yes" to the server as if it were the command."""
         intent = answer.get("intent")
-        if isinstance(intent, str) and intent in RISK and not RISK[intent].allowed_from_panel:   # the matrix of intent.py: disarming is for the screen, with a PIN
+        if isinstance(intent, str) and intent in RISK and not allowed_from_panel(intent, voice_disarm):   # the matrix of intent.py and the server's policy
             return self._answer(heard, DISARM_REFUSED[language], language)
         token = answer.get("confirmation_token")
+        reply = str(answer.get("speech") or "")
         if isinstance(token, str) and token and (started is None or time.monotonic() - started <= PANEL_WAITS_S):
             with self._lock:
                 self._pending[client] = (heard if original is None else original, token, self._now() + PENDING_VALIDITY_S)
-        return self._answer(heard, str(answer.get("speech") or ""), language)
+            if isinstance(intent, str) and intent in ASK_CONFIRM:
+                reply = ASK_CONFIRM[intent].get(language, reply)
+        return self._answer(heard, reply, language)
 
     def _take_silence_wait(self, client: str) -> tuple[str, str] | None:
         with self._lock:
