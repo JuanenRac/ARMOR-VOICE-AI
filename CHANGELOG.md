@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A speech program finds its home folder on Windows:** `USERPROFILE` is passed to the engines; without it Vosk did not start.
+
 - **Disarming by voice from the wall panel, when the server allows it:** with `panel_disarm: voice` in the policy of the turn the panel asks "Disarm the system? Say yes to confirm." and disarms after a spoken yes; without it (or from an older server) disarming stays on the screen. The server sends it unless a PIN is asked to disarm.
 - **The question before arming or disarming names the action,** in the eight languages, so that an order heard as its opposite can be refused.
 - **What speech recognisers write is understood:** Japanese and Chinese with spaces between words, and German compound verbs written as two words. Tried with Vosk on speech synthesised by Piper on a computer (no microphone): many phrases are recognised, not all; with the small Portuguese model and a European Portuguese synthetic voice almost none were.

@@ -51,7 +51,7 @@ PANEL_WAITS_S = 12.0
 PANIC_CHECK_TIMEOUT_S = 3.0        # the check may not eat the budget of the turn
 MAX_HEARD_CHARS = 200              # what the server and the intent engine take
 MAX_SPEAK_CHARS = 300              # the longest sentence `speak` says (an alarm is a few words)
-_ENGINE_ENVIRONMENT = ("PATH", "HOME", "LANG", "LANGUAGE", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "LD_LIBRARY_PATH", "PYTHONPATH")
+_ENGINE_ENVIRONMENT = ("PATH", "HOME", "USERPROFILE", "LANG", "LANGUAGE", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "LD_LIBRARY_PATH", "PYTHONPATH")
 
 _YES_RAW = {"en": ("yes", "yeah", "confirm", "do it"), "es": ("sí", "si", "confirmo", "adelante", "vale"), "de": ("ja", "bestätige", "mach das"), "fr": ("oui", "confirme", "vas-y"),
        "it": ("sì", "si", "conferma", "vai"), "ja": ("はい", "ええ", "確認"), "zh": ("是", "是的", "确认", "好"), "pt": ("sim", "confirmo", "confirma", "avança", "pode ser")}
