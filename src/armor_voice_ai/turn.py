@@ -93,6 +93,12 @@ ASK_CONFIRM = {
     "lights_off": {"en": "Turn the lights off? Say yes to confirm.", "es": "¿Apagar las luces? Di sí para confirmar.", "de": "Licht ausschalten? Sag ja zum Bestätigen.", "fr": "Éteindre les lumières ? Dites oui pour confirmer.",
                    "it": "Spegnere le luci? Di' sì per confermare.", "ja": "電気を消しますか？はい、と言ってください。", "zh": "要关灯吗？请说是来确认。", "pt": "Apagar as luzes? Diga sim para confirmar."},
 }
+#: The question asked before a silence when the server's policy asks for nothing of its own (policy off): the same spoken yes as the lights, once, inside half a minute.
+ASK_SILENCE = {
+    "en": "Silence the alarm? Say yes to confirm.", "es": "¿Silenciar la alarma? Di sí para confirmar.", "de": "Alarm stummschalten? Sag ja zum Bestätigen.",
+    "fr": "Couper l'alarme ? Dites oui pour confirmer.", "it": "Silenziare l'allarme? Di' sì per confermare.", "ja": "警報を止めますか？はい、と言ってください。",
+    "zh": "要消音警报吗？请说是来确认。", "pt": "Silenciar o alarme? Diga sim para confirmar.",
+}
 #: The phrase the recogniser wrote is read back before the question, so that the person hears what the house understood ("desactiva la alarma" heard as "activa la alarma") and can say no.
 HEARD_BACK = {"en": "I heard: {heard}. ", "es": "He oído: {heard}. ", "de": "Ich habe gehört: {heard}. ", "fr": "J'ai entendu : {heard}. ", "it": "Ho sentito: {heard}. ", "ja": "聞こえた内容：{heard}。", "zh": "听到的是：{heard}。",
               "pt": "Ouvi: {heard}. "}
@@ -102,7 +108,8 @@ MAX_READ_BACK_CHARS = 80
 def confirmation_question(intent: str, heard: str, language: str) -> str:
     """The question asked before an order that does something: the words that were heard, then the action named. One place, so no confirmation can leave the heard words out."""
     words = " ".join(heard.split())[:MAX_READ_BACK_CHARS]
-    return HEARD_BACK[language].format(heard=words) + ASK_CONFIRM[intent][language]
+    question = ASK_SILENCE[language] if intent == SILENCE else ASK_CONFIRM[intent][language]
+    return HEARD_BACK[language].format(heard=words) + question
 
 
 def confirm_actions_enabled() -> bool:
@@ -417,6 +424,8 @@ class TurnService:
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
             if says(words, YES.get(language, ()), language):
+                if parse_intent(held_order) == SILENCE:   # the spoken yes is the confirmation: a silence is not asked a second time
+                    return self._finish(heard, self._ask_checked(held_order, language), language, client, started, held_order, voice_disarm)
                 return self._finish(heard, self._ask(held_order, language, None), language, client, started, held_order, voice_disarm)
             # anything else is a new command: the question that was waiting is dropped
         pending = self._take_pending(client)
@@ -427,7 +436,8 @@ class TurnService:
             if says(words, YES.get(language, ()), language):
                 return self._finish(heard, self._ask(original, language, token), language, client, started, original, voice_disarm)
             # anything else is a new command: the question that was waiting is dropped
-        if isinstance(spoken_intent, str) and spoken_intent in SPOKEN_CONFIRMED and confirm_actions_enabled() and language in ASK_CONFIRM.get(spoken_intent, {}):
+        reads_back = (spoken_intent in SPOKEN_CONFIRMED and confirm_actions_enabled() and language in ASK_CONFIRM.get(spoken_intent, {})) or (spoken_intent == SILENCE and mode == OFF and language in ASK_SILENCE)
+        if isinstance(spoken_intent, str) and reads_back:
             # nothing is asked of the server yet: the words heard are read back with the action named, and only a spoken yes sends the order on
             if time.monotonic() - started <= PANEL_WAITS_S:   # a question the panel gave up on is not remembered, so nobody's next "yes" answers a question they never heard
                 with self._lock:

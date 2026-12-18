@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from armor_voice_ai import grammar  # noqa: E402
 from armor_voice_ai.intent import ACTIONS, QUERIES, RISK, SENSITIVE, SPOKEN_CONFIRMED, normalize_text, parse_intent  # noqa: E402
 from armor_voice_ai.phrases import LANGUAGES, PHRASES  # noqa: E402
-from armor_voice_ai.turn import ASK_CONFIRM, HEARD_BACK, MAX_READ_BACK_CHARS, CommandEngine, TurnService, _YES_RAW, confirmation_question  # noqa: E402
+from armor_voice_ai.turn import ASK_CONFIRM, ASK_SILENCE, HEARD_BACK, MAX_READ_BACK_CHARS, CommandEngine, TurnService, _YES_RAW, confirmation_question  # noqa: E402
 
 from test_turn import SPEECH, engine_saying  # noqa: E402
 
@@ -168,6 +168,49 @@ class ReadBackTests(unittest.TestCase):
             self.assertEqual(server.asked, [("lights on", "en", None)])
             service._stt = engine_saying("arm the system")
             self.assertIn("Arm the system? Say yes to confirm.", service.handle(SPEECH, "en", "panel")["reply"])
+
+
+class SilenceReadBackTests(unittest.TestCase):
+    def test_a_silence_with_the_policy_off_waits_for_a_spoken_yes_in_every_language(self):
+        for language, phrases in PHRASES["silence"].items():
+            with self.subTest(language=language):
+                server = Server()
+                service = TurnService(engine_saying(phrases[0]), None, server)
+                reply = service.handle(SPEECH, language, "panel")["reply"]
+                self.assertEqual(reply, confirmation_question("silence", phrases[0], language))
+                self.assertTrue(reply.endswith(ASK_SILENCE[language]))
+                self.assertEqual(set(ASK_SILENCE), set(LANGUAGES))
+                self.assertEqual(server.asked, [], "nothing is asked of the server before the yes")
+                service._stt = engine_saying(_YES_RAW[language][0])
+                service.handle(SPEECH, language, "panel")
+                self.assertEqual(server.asked, [(phrases[0], language, None)])   # asked once, after the yes
+                service.handle(SPEECH, language, "panel")   # the yes was used: a second one is an ordinary phrase
+                self.assertEqual(len(server.asked), 2)
+
+    def test_a_no_a_late_yes_or_another_panel_do_not_silence(self):
+        clock = [1000.0]
+        server = Server()
+        service = TurnService(engine_saying("silence the alarm"), None, server, now=lambda: clock[0])
+        service.handle(SPEECH, "en", "panel-1")
+        service._stt = engine_saying("no")
+        self.assertEqual(service.handle(SPEECH, "en", "panel-1")["reply"], "Cancelled.")
+        service._stt = engine_saying("silence the alarm")
+        service.handle(SPEECH, "en", "panel-1")
+        clock[0] += 31
+        service._stt = engine_saying("yes")
+        service.handle(SPEECH, "en", "panel-1")
+        service._stt = engine_saying("silence the alarm")
+        service.handle(SPEECH, "en", "panel-2")
+        service._stt = engine_saying("yes")
+        service.handle(SPEECH, "en", "panel-3")
+        self.assertNotIn("silence the alarm", [entry[0] for entry in server.asked])
+
+    def test_the_switch_of_the_lights_does_not_touch_the_silence(self):
+        with mock.patch.dict(os.environ, {"ARMOR_VOICE_CONFIRM_ACTIONS": "off"}):
+            server = Server()
+            service = TurnService(engine_saying("silence the alarm"), None, server)
+            self.assertIn("Silence the alarm? Say yes to confirm.", service.handle(SPEECH, "en", "panel")["reply"])
+            self.assertEqual(server.asked, [])
 
 
 class SplitPrefixTests(unittest.TestCase):
