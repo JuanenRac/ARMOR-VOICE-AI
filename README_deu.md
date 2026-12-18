@@ -22,14 +22,14 @@
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Sprache">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Modus">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Sprachen">
-  <img src="https://img.shields.io/badge/Tests-295%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-314%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Reifegrad">
 </p>
 
 ---
 
-**Ehrlichkeitsprüfung - was heute läuft:** Die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit sind real und getestet (295 Tests), und der Server fragt den Dienst auf dem CM5-Prüfstand ab. **Keine Spracherkennungs- oder Sprachsynthese-Engine ist Teil dieses Repositorys**: `/v1/turn` führt die Befehle aus, die du dafür konfigurierst, und keiner davon wurde bisher mit einem echten Mikrofon ausprobiert; das Touch-Panel, das den Assistenten tragen soll, lief noch nicht auf einer Platine.
+**Ehrlichkeitsprüfung - was heute läuft:** Die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit sind real und getestet (314 Tests), und der Server fragt den Dienst auf dem CM5-Prüfstand ab. **Keine Spracherkennungs- oder Sprachsynthese-Engine ist Teil dieses Repositorys**: `/v1/turn` führt die Befehle aus, die du dafür konfigurierst, und keiner davon wurde bisher mit einem echten Mikrofon ausprobiert; das Touch-Panel, das den Assistenten tragen soll, lief noch nicht auf einer Platine.
 
 ---
 
@@ -41,7 +41,7 @@
 | Reifegrad | Etabliert |
 | Rolle | Offline-Sprach- und Absichts-Gateway (Familie: Core Services, übergeordnet: ARMOR-SERVER) |
 | Technik | Python 3.11+, nur Standardbibliothek |
-| Tests | 295 (`python -m unittest discover -s tests`) |
+| Tests | 314 (`python -m unittest discover -s tests`) |
 | Befehle | 16 (11 fragen ab, 5 handeln), 450 Sätze, 8 Sprachen |
 | Lauscht auf | `127.0.0.1:18090` (nur Loopback), mit Token |
 | Läuft auf | Dem CM5-Prüfstand (als Dienst) oder jedem Computer |
@@ -59,7 +59,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
 | Software | 🟡 | Die Absichtsregeln, der lokale Dienst und der Turn-Endpunkt laufen als Dienst auf dem CM5-Prüfstand, aber keine Spracherkennungs- oder Sprachsynthese-Engine ist Teil des Repositorys: Es führt die Befehle aus, die du dafür konfigurierst. |
-| Tests | 🟢 | 295 Tests bestehen (`python -m unittest discover -s tests`): die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit. |
+| Tests | 🟢 | 314 Tests bestehen (`python -m unittest discover -s tests`): die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit. |
 | Hardware | 🔴 | Kein Mikrofon und keine Sprach-Engine wurde ausprobiert, und das Touch-Panel, das den Assistenten tragen soll, lief nicht auf einer Platine. |
 | Sicherheit | 🟠 | Die Bestätigung ist signiert und an ihren Sprecher gebunden, und das Audit ist auf dem Host getestet; es gab keine unabhängige Prüfung. |
 | Integration | 🟠 | Der Server fragt den Dienst auf dem CM5-Prüfstand ab; der Sprachablauf mit dem Touch-Panel lief nicht. |
@@ -81,6 +81,8 @@ Der Text, der aus einer Spracherkennung kommt, ist eine *nicht vertrauenswürdig
 * Läuft als **lokaler HTTP-Dienst** und als **JSON-Lines-Gateway** für Adapter und Tests.
 * Nimmt das **Audio eines Turns** vom Wandpanel entgegen, führt die konfigurierten Sprach-Engines aus und antwortet als Text und, mit einem Sprachsynthesizer, als Audio.
 * Zeichnet **Entscheidungen auf, nie Audio oder Wörter**: einen Schlüssel-Hash (HMAC-SHA-256) des Transkripts.
+* Wiederholt **was es gehört hat**, bevor es scharf- oder unscharfschaltet, und verlangt ein gesprochenes Ja ("Ich habe gehört: ... Sagen Sie Ja zur Bestätigung."), damit ein als Gegenteil verstandener Befehl abgelehnt werden kann; das Licht verlangt dasselbe gesprochene Ja (`ARMOR_VOICE_CONFIRM_ACTIONS=off` schaltet es nur für das Licht aus, nie für Scharf- oder Unscharfschalten).
+* Kann dem Spracherkenner eine **geschlossene Grammatik** mitgeben (`ARMOR_VOICE_GRAMMAR=on`, standardmäßig aus): jeder Satz der geschlossenen Liste, Ja und Nein und die Ziffernwörter jeder Sprache. Nur auf dem Host getestet, nicht mit einem echten Modell oder Mikrofon.
 
 **Was er nicht tut**
 
@@ -287,6 +289,8 @@ Ergebnisse: `accepted`, `confirmation-needed`, `confirmation-refused`, `pin-need
 | `ARMOR_VOICE_ENGINE_*` | optional | An die Sprach-Engines weitergegeben (zusammen mit `ARMOR_VOICE_LANGUAGE`, pro Turn gesetzt) |
 | `ARMOR_WAKE_WORD` | optional | `on` startet den lokalen Aktivierungswort-Detektor (openWakeWord, ohne Cloud) hinter `/v1/wake`; jeder andere Wert lässt ihn aus |
 | `ARMOR_WAKE_MODELS`, `ARMOR_WAKE_CONFIG` | optional | Der Ordner der Modelle des Detektors und der Pfad einer `wake_words.json` (Phrase, Modell und Schwelle je Sprache; ohne sie Englisch und Spanisch) |
+| `ARMOR_VOICE_CONFIRM_ACTIONS` | optional | `off` verhindert, dass das Licht ein gesprochenes Ja verlangt (standardmäßig an); Scharf- und Unscharfschalten verlangen es immer, was dies auch sagt |
+| `ARMOR_VOICE_GRAMMAR` | optional | `on` gibt dem Spracherkenner die geschlossene Grammatik der Sprache in `ARMOR_VOICE_ENGINE_GRAMMAR` (standardmäßig aus; `python -m armor_voice_ai.grammar SPRACHE` gibt sie aus) |
 
 ### Kommandozeile
 
@@ -323,7 +327,7 @@ Der Dienst schreibt das Gesagte nie in ein Protokoll, egal welche Einstellungen 
 $env:PYTHONPATH = "src"
 
 # 1. die Tests
-python -m unittest discover -s tests                      # 295 Tests
+python -m unittest discover -s tests                      # 314 Tests
 
 # 2. das Gateway, ein JSON-Objekt pro Zeile
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -364,11 +368,11 @@ python -I tools/armor_ci_validate.py        # Manifest, Version, Änderungsproto
 
 | Testdatei | Tests | Was sie abdeckt |
 |---|---|---|
-| `test_silence.py` | 31 | Die Stummschaltungsrichtlinie, die gesprochene PIN in acht Sprachen, die Sperre |
-| `test_edges.py` | 29 | Das Zeilenprotokoll, die Diensteinstellungen, die Anbindung an den Server (ein Stellvertreter auf Loopback), die Grenzen der Engines |
-| `test_gateway.py` | 23 | Das Gateway, die Bestätigung, Wiederholungen und Fälschungen |
-| `test_turn.py` | 15 | Der Turn, die Engines, das gesprochene Ja und Nein, das Zeitbudget |
-| `test_languages.py` | 11 | Sätze in Normalform, kein Satz für zwei Befehle, jede Sprache schaltet scharf, unscharf, fragt ab und schaltet stumm |
+| `test_silence.py` | 47 | Die Stummschaltungsrichtlinie, die gesprochene PIN in acht Sprachen, die Sperre |
+| `test_edges.py` | 32 | Das Zeilenprotokoll, die Diensteinstellungen, die Anbindung an den Server (ein Stellvertreter auf Loopback), die Grenzen der Engines |
+| `test_gateway.py` | 24 | Das Gateway, die Bestätigung, Wiederholungen und Fälschungen |
+| `test_turn.py` | 32 | Der Turn, die Engines, das gesprochene Ja und Nein, das Zeitbudget |
+| `test_languages.py` | 12 | Sätze in Normalform, kein Satz für zwei Befehle, jede Sprache schaltet scharf, unscharf, fragt ab und schaltet stumm |
 | `test_service.py` | 5 | Die HTTP-Routen |
 
 GitHub Actions führt bei jedem Push und Pull Request die A.R.M.O.R.-Basis aus: die Validierung von Manifest, Version, Änderungsprotokoll und README-Parität, danach den projekteigenen Build und die Tests.
