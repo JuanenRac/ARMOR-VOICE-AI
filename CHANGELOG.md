@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The words that were heard are read back before any order that does something:** the question before arming or disarming now starts with what the recogniser wrote ("I heard: ...", in the eight languages), so an order heard as its opposite ("desactiva la alarma" written as "activa la alarma") is told and can be refused with a no.
+- **The lights ask for a spoken yes too:** `lights_on` and `lights_off` are no longer asked of the server on the first thing said; the panel reads back the words and names the action, and only a yes from the same panel, within half a minute and once, sends the order on. `ARMOR_VOICE_CONFIRM_ACTIONS=off` turns that off for the lights; arming and disarming are never affected.
+- **A closed grammar for the recogniser (`ARMOR_VOICE_GRAMMAR=on`, off by default):** `grammar.py` writes, for each of the eight languages, the list of every phrase of the closed list plus the words of yes and no and the digit words, and `[unk]`; the speech program gets it in `ARMOR_VOICE_ENGINE_GRAMMAR` (the form Vosk takes for a restricted grammar). `python -m armor_voice_ai.grammar LANGUAGE` prints it. Host tests only: not tried with a real model or a microphone.
+- **A prefix that a recogniser splits is joined:** "des activa la alarma", "des ativa o alarme", "dis attiva l'allarme" and "dis arm" are read as the disarm phrases; "activa la alarma" stays arming.
+- **A corpus of written transcripts and a tool that measures the closed list on it (`tools/voice_corpus_eval.py`, `tests/voice_corpus.json`):** lines understood as expected, missed, wrong and swapped (arming for disarming), per language, reproducibly and with no audio; the tool fails on any wrong or swapped line and a test keeps the figures. The figures are about the lines of that file, which were written by hand: they say nothing about real recognition.
+
 ## [0.4.1] - Disarm by voice, spoken-turn wording and recogniser text handling
 
 - **A speech program finds its home folder on Windows:** `USERPROFILE` is passed to the engines; without it Vosk did not start.

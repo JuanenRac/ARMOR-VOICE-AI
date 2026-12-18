@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from shlex import split as shell_split
 
 from .confirmation import ConfirmationSigner
-from .intent import RISK, SILENCE, allowed_from_panel, compact, normalize_text, parse_intent
+from .intent import RISK, SILENCE, SPOKEN_CONFIRMED, allowed_from_panel, compact, normalize_text, parse_intent
 from . import suggest as _suggest
 from .silence_policy import (ASK_CHALLENGE, ASK_PIN, ASK_YES, CHALLENGE, CHALLENGE_VALIDITY_S, DOUBLE_TURN, DOUBLE_TURN_VALIDITY_S, LOCKED, NO_PIN_SET, OFF, PIN, PIN_VALIDITY_S, WRONG_CHALLENGE, WRONG_PIN,
                              ChallengeGuard, PinGuard, disarm_by_voice, mode_from_policy, spoken_digits)
@@ -88,7 +88,26 @@ ASK_CONFIRM = {
             "it": "Armare il sistema? Di' sì per confermare.", "ja": "警備を開始しますか？はい、と言ってください。", "zh": "要布防吗？请说是来确认。", "pt": "Armar o sistema? Diga sim para confirmar."},
     "disarm": {"en": "Disarm the system? Say yes to confirm.", "es": "¿Desarmar el sistema? Di sí para confirmar.", "de": "System entschärfen? Sag ja zum Bestätigen.", "fr": "Désarmer le système ? Dites oui pour confirmer.",
                "it": "Disarmare il sistema? Di' sì per confermare.", "ja": "警備を解除しますか？はい、と言ってください。", "zh": "要撤防吗？请说是来确认。", "pt": "Desarmar o sistema? Diga sim para confirmar."},
+    "lights_on": {"en": "Turn the lights on? Say yes to confirm.", "es": "¿Encender las luces? Di sí para confirmar.", "de": "Licht einschalten? Sag ja zum Bestätigen.", "fr": "Allumer les lumières ? Dites oui pour confirmer.",
+                  "it": "Accendere le luci? Di' sì per confermare.", "ja": "電気をつけますか？はい、と言ってください。", "zh": "要开灯吗？请说是来确认。", "pt": "Acender as luzes? Diga sim para confirmar."},
+    "lights_off": {"en": "Turn the lights off? Say yes to confirm.", "es": "¿Apagar las luces? Di sí para confirmar.", "de": "Licht ausschalten? Sag ja zum Bestätigen.", "fr": "Éteindre les lumières ? Dites oui pour confirmer.",
+                   "it": "Spegnere le luci? Di' sì per confermare.", "ja": "電気を消しますか？はい、と言ってください。", "zh": "要关灯吗？请说是来确认。", "pt": "Apagar as luzes? Diga sim para confirmar."},
 }
+#: The phrase the recogniser wrote is read back before the question, so that the person hears what the house understood ("desactiva la alarma" heard as "activa la alarma") and can say no.
+HEARD_BACK = {"en": "I heard: {heard}. ", "es": "He oído: {heard}. ", "de": "Ich habe gehört: {heard}. ", "fr": "J'ai entendu : {heard}. ", "it": "Ho sentito: {heard}. ", "ja": "聞こえた内容：{heard}。", "zh": "听到的是：{heard}。",
+              "pt": "Ouvi: {heard}. "}
+MAX_READ_BACK_CHARS = 80
+
+
+def confirmation_question(intent: str, heard: str, language: str) -> str:
+    """The question asked before an order that does something: the words that were heard, then the action named. One place, so no confirmation can leave the heard words out."""
+    words = " ".join(heard.split())[:MAX_READ_BACK_CHARS]
+    return HEARD_BACK[language].format(heard=words) + ASK_CONFIRM[intent][language]
+
+
+def confirm_actions_enabled() -> bool:
+    """Whether the lights are confirmed with a spoken yes (ARMOR_VOICE_CONFIRM_ACTIONS, on unless it says `off`). Arming and disarming are always confirmed, whatever this says."""
+    return os.environ.get("ARMOR_VOICE_CONFIRM_ACTIONS", "on").strip().lower() != "off"
 
 
 class TurnError(Exception):
@@ -112,6 +131,10 @@ class CommandEngine:
         # a short list of what a speech program needs, not a list of what to take away: a secret in a variable nobody thought of never reaches it
         kept = {key: value for key, value in os.environ.items() if key.upper() in _ENGINE_ENVIRONMENT or key.upper().startswith(("LC_", "ARMOR_VOICE_ENGINE_"))}
         kept["ARMOR_VOICE_LANGUAGE"] = language
+        kept.pop("ARMOR_VOICE_ENGINE_GRAMMAR", None)   # never a list somebody left in the environment: it is the one written here, or none
+        from . import grammar as _grammar   # here, not at the top: the grammar reads the answer words of this module
+        if _grammar.enabled() and language in _grammar.LANGUAGES:
+            kept["ARMOR_VOICE_ENGINE_GRAMMAR"] = _grammar.grammar_json(language)
         return kept
 
     def run(self, data: bytes, language: str, limit: int, deadline: float | None = None) -> bytes:
@@ -279,6 +302,8 @@ class TurnService:
         #: asked with every transcript before it is interpreted; what it answers is never read (see ServerLink.panic_check)
         self._panic_check = panic_check if panic_check is not None else (server.panic_check if isinstance(server, ServerLink) else None)
         self._pending: dict[str, tuple[str, str, float]] = {}
+        # an order that moves something in the house (the lights) and waits for a spoken yes before the server is asked: (the words of the order, until when)
+        self._spoken_wait: dict[str, tuple[str, float]] = {}
         # the phrase of a query that was offered as "did you mean" (off unless ARMOR_VOICE_SUGGEST=on): (the phrase, until when); only queries are ever offered
         self._suggested: dict[str, tuple[str, float]] = {}
         self._lock = threading.Lock()
@@ -387,6 +412,13 @@ class TurnService:
             if says(words, YES.get(language, ()), language):
                 return self._finish(heard, self._ask(offered, language, None), language, client, started, offered, voice_disarm)
             # anything else is a new command: the offer is dropped
+        held_order = self._take_spoken_wait(client)
+        if held_order is not None:
+            if says(words, NO.get(language, ()), language):
+                return self._answer(heard, CANCELLED[language], language)
+            if says(words, YES.get(language, ()), language):
+                return self._finish(heard, self._ask(held_order, language, None), language, client, started, held_order, voice_disarm)
+            # anything else is a new command: the question that was waiting is dropped
         pending = self._take_pending(client)
         if pending is not None:
             original, token = pending
@@ -395,6 +427,12 @@ class TurnService:
             if says(words, YES.get(language, ()), language):
                 return self._finish(heard, self._ask(original, language, token), language, client, started, original, voice_disarm)
             # anything else is a new command: the question that was waiting is dropped
+        if isinstance(spoken_intent, str) and spoken_intent in SPOKEN_CONFIRMED and confirm_actions_enabled() and language in ASK_CONFIRM.get(spoken_intent, {}):
+            # nothing is asked of the server yet: the words heard are read back with the action named, and only a spoken yes sends the order on
+            if time.monotonic() - started <= PANEL_WAITS_S:   # a question the panel gave up on is not remembered, so nobody's next "yes" answers a question they never heard
+                with self._lock:
+                    self._spoken_wait[client] = (heard, self._now() + PENDING_VALIDITY_S)
+            return self._answer(heard, confirmation_question(spoken_intent, heard, language), language)
         if spoken_intent is None and _suggest.enabled():
             near = _suggest.suggest(words, language, _suggest.min_ratio())
             if near is not None:
@@ -442,8 +480,8 @@ class TurnService:
         if isinstance(token, str) and token and (started is None or time.monotonic() - started <= PANEL_WAITS_S):
             with self._lock:
                 self._pending[client] = (heard if original is None else original, token, self._now() + PENDING_VALIDITY_S)
-            if isinstance(intent, str) and intent in ASK_CONFIRM:
-                reply = ASK_CONFIRM[intent].get(language, reply)
+            if isinstance(intent, str) and intent in ASK_CONFIRM and language in ASK_CONFIRM[intent]:
+                reply = confirmation_question(intent, heard if original is None else original, language)
         return self._answer(heard, reply, language)
 
     def _take_silence_wait(self, client: str) -> tuple[str, str] | None:
@@ -454,6 +492,15 @@ class TurnService:
         if held is None or held[2] < self._now():
             return None
         return held[0], held[1]
+
+    def _take_spoken_wait(self, client: str) -> str | None:
+        with self._lock:
+            held = self._spoken_wait.pop(client, None)
+            for key in [key for key, (_text, until) in self._spoken_wait.items() if until < self._now()]:
+                del self._spoken_wait[key]
+        if held is None or held[1] < self._now():
+            return None
+        return held[0]
 
     def _take_pending(self, client: str) -> tuple[str, str] | None:
         with self._lock:
