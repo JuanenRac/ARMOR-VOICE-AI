@@ -22,14 +22,14 @@
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Langage">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Langues">
-  <img src="https://img.shields.io/badge/Tests-295%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-314%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturité">
 </p>
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit sont réels et testés (295 tests), et le serveur interroge le service sur le banc d'essai CM5. **Aucun moteur de reconnaissance ni de synthèse vocale ne fait partie de ce dépôt** : `/v1/turn` exécute les commandes que vous configurez pour cela, et aucune n'a encore été essayée avec un vrai microphone ; le panneau tactile censé porter l'assistant n'a pas tourné sur une carte.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit sont réels et testés (314 tests), et le serveur interroge le service sur le banc d'essai CM5. **Aucun moteur de reconnaissance ni de synthèse vocale ne fait partie de ce dépôt** : `/v1/turn` exécute les commandes que vous configurez pour cela, et aucune n'a encore été essayée avec un vrai microphone ; le panneau tactile censé porter l'assistant n'a pas tourné sur une carte.
 
 ---
 
@@ -41,7 +41,7 @@
 | Maturité | Établi |
 | Rôle | Passerelle vocale et d'intentions hors ligne (famille : Core Services, parent : ARMOR-SERVER) |
 | Technologie | Python 3.11+, bibliothèque standard uniquement |
-| Tests | 295 (`python -m unittest discover -s tests`) |
+| Tests | 314 (`python -m unittest discover -s tests`) |
 | Commandes | 16 (11 qui interrogent, 5 qui agissent), 450 phrases, 8 langues |
 | Écoute sur | `127.0.0.1:18090` (boucle locale uniquement), avec un jeton |
 | Fonctionne sur | Le banc d'essai CM5 (comme service) ou n'importe quel ordinateur |
@@ -59,7 +59,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
 | Logiciel | 🟡 | Les règles d'intention, le service local et le point d'entrée des tours tournent comme service sur le banc d'essai CM5, mais aucun moteur de reconnaissance ni de synthèse vocale ne fait partie du dépôt : il exécute les commandes que vous configurez pour cela. |
-| Tests | 🟢 | 295 tests réussissent (`python -m unittest discover -s tests`) : les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit. |
+| Tests | 🟢 | 314 tests réussissent (`python -m unittest discover -s tests`) : les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit. |
 | Matériel | 🔴 | Aucun microphone ni moteur vocal n'a été essayé, et le panneau tactile censé porter l'assistant n'a pas tourné sur une carte. |
 | Sécurité | 🟠 | La confirmation est signée et liée à son locuteur, et l'audit est testé sur la machine hôte ; il n'y a pas eu de revue indépendante. |
 | Intégration | 🟠 | Le serveur interroge le service sur le banc d'essai CM5 ; le flux vocal avec le panneau tactile n'a pas tourné. |
@@ -81,6 +81,8 @@ Le texte produit par un moteur de reconnaissance vocale est une *entrée non fia
 * Fonctionne comme **service HTTP local** et comme **passerelle en lignes JSON** pour les adaptateurs et les tests.
 * Reçoit l'**audio d'un tour** depuis le panneau mural, exécute les moteurs vocaux que vous configurez et répond en texte et, avec un synthétiseur vocal, en audio.
 * Enregistre des **décisions, jamais l'audio ni les mots** : une empreinte à clé (HMAC-SHA-256) de la transcription.
+* Répète **ce qu'il a entendu** avant d'armer ou de désarmer et demande un oui prononcé (« J'ai entendu : ... Dites oui pour confirmer. »), afin qu'un ordre entendu comme son contraire puisse être refusé ; les lumières demandent le même oui prononcé (`ARMOR_VOICE_CONFIRM_ACTIONS=off` le désactive pour les lumières seulement, jamais pour armer ou désarmer).
+* Peut donner au programme de reconnaissance une **grammaire fermée** (`ARMOR_VOICE_GRAMMAR=on`, désactivée par défaut) : chaque phrase de la liste fermée, le oui et le non et les mots des chiffres de chaque langue. Testé seulement sur l'hôte, pas avec un vrai modèle ni un microphone.
 
 **Ce qu'il ne fait pas**
 
@@ -287,6 +289,8 @@ Résultats : `accepted`, `confirmation-needed`, `confirmation-refused`, `pin-nee
 | `ARMOR_VOICE_ENGINE_*` | facultative | Transmises aux moteurs vocaux (avec `ARMOR_VOICE_LANGUAGE`, fixée à chaque tour) |
 | `ARMOR_WAKE_WORD` | facultative | `on` démarre le détecteur local de mot d'éveil (openWakeWord, sans cloud) derrière `/v1/wake` ; toute autre valeur le laisse éteint |
 | `ARMOR_WAKE_MODELS`, `ARMOR_WAKE_CONFIG` | facultatives | Le dossier des modèles du détecteur et le chemin d'un `wake_words.json` (phrase, modèle et seuil pour chaque langue ; sans lui, anglais et espagnol) |
+| `ARMOR_VOICE_CONFIRM_ACTIONS` | facultative | `off` empêche les lumières de demander un oui prononcé (actif par défaut) ; armer et désarmer le demandent toujours, quoi que dise ceci |
+| `ARMOR_VOICE_GRAMMAR` | facultative | `on` donne au programme de reconnaissance la grammaire fermée de la langue dans `ARMOR_VOICE_ENGINE_GRAMMAR` (désactivée par défaut ; `python -m armor_voice_ai.grammar LANGUE` l'affiche) |
 
 ### Ligne de commande
 
@@ -323,7 +327,7 @@ Le service n'écrit jamais ce qui a été dit dans un journal, quels que soient 
 $env:PYTHONPATH = "src"
 
 # 1. les tests
-python -m unittest discover -s tests                      # 295 tests
+python -m unittest discover -s tests                      # 314 tests
 
 # 2. la passerelle, un objet JSON par ligne
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -364,11 +368,11 @@ python -I tools/armor_ci_validate.py        # manifeste, version, journal des mo
 
 | Fichier de tests | Tests | Ce qu'il couvre |
 |---|---|---|
-| `test_silence.py` | 31 | La politique de mise en silence, le PIN prononcé en huit langues, le blocage |
-| `test_edges.py` | 29 | Le protocole en lignes, les réglages du service, la liaison avec le serveur (un substitut sur la boucle locale), les limites des moteurs |
-| `test_gateway.py` | 23 | La passerelle, la confirmation, les rejeux et les falsifications |
-| `test_turn.py` | 15 | Le tour, les moteurs, le oui et le non prononcés, le budget de temps |
-| `test_languages.py` | 11 | Phrases sous forme normale, aucune phrase pour deux commandes, chaque langue arme, désarme, interroge et met en silence |
+| `test_silence.py` | 47 | La politique de mise en silence, le PIN prononcé en huit langues, le blocage |
+| `test_edges.py` | 32 | Le protocole en lignes, les réglages du service, la liaison avec le serveur (un substitut sur la boucle locale), les limites des moteurs |
+| `test_gateway.py` | 24 | La passerelle, la confirmation, les rejeux et les falsifications |
+| `test_turn.py` | 32 | Le tour, les moteurs, le oui et le non prononcés, le budget de temps |
+| `test_languages.py` | 12 | Phrases sous forme normale, aucune phrase pour deux commandes, chaque langue arme, désarme, interroge et met en silence |
 | `test_service.py` | 5 | Les routes HTTP |
 
 GitHub Actions exécute la base A.R.M.O.R. à chaque push et pull request : la validation du manifeste, de la version, du journal des modifications et de la parité des README, puis la compilation et les tests propres au projet.

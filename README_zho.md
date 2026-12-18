@@ -22,14 +22,14 @@
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Language">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-295%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-314%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**诚实性检查 - 今天真正能运行的部分：** 意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计都是真实的，并有测试覆盖（295 项测试），服务器在 CM5 测试台上会向该服务发起查询。**本仓库不包含任何语音识别或语音合成引擎**：`/v1/turn` 运行的是你为它们配置的命令，目前没有任何一个用真实麦克风试过；用来承载该助手的触摸面板还没有在板子上运行过。
+**诚实性检查 - 今天真正能运行的部分：** 意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计都是真实的，并有测试覆盖（314 项测试），服务器在 CM5 测试台上会向该服务发起查询。**本仓库不包含任何语音识别或语音合成引擎**：`/v1/turn` 运行的是你为它们配置的命令，目前没有任何一个用真实麦克风试过；用来承载该助手的触摸面板还没有在板子上运行过。
 
 ---
 
@@ -41,7 +41,7 @@
 | 成熟度 | 成熟 |
 | 角色 | 离线语音与意图网关（系列：Core Services，上级：ARMOR-SERVER） |
 | 技术栈 | Python 3.11+，仅使用标准库 |
-| 测试 | 295 (`python -m unittest discover -s tests`) |
+| 测试 | 314 (`python -m unittest discover -s tests`) |
 | 命令 | 16 个（11 个查询类，5 个执行类），450 个短语，8 种语言 |
 | 监听地址 | `127.0.0.1:18090`（仅限本机回环），需要令牌 |
 | 运行位置 | CM5 测试台（作为服务）或任意计算机 |
@@ -59,7 +59,7 @@
 | 领域 | 状态 | 在这里的含义 |
 |---|---|---|
 | 软件 | 🟡 | 意图规则、本地服务和轮次接口在 CM5 测试台上作为服务运行，但本仓库不包含任何语音识别或语音合成引擎：它运行的是你为此配置的命令。 |
-| 测试 | 🟢 | 295 项测试通过（`python -m unittest discover -s tests`）：意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计。 |
+| 测试 | 🟢 | 314 项测试通过（`python -m unittest discover -s tests`）：意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计。 |
 | 硬件 | 🔴 | 没有试过任何麦克风或语音引擎，用来承载该助手的触摸面板也还没有在板子上运行过。 |
 | 安全 | 🟠 | 确认经过签名并与说话人绑定，审计已在主机上测试；没有经过独立审查。 |
 | 集成 | 🟠 | 服务器在 CM5 测试台上查询该服务；与触摸面板配合的语音流程尚未运行。 |
@@ -81,6 +81,8 @@ ARMOR-VOICE-AI 是 A.R.M.O.R. 中负责把**人说的话转换为十六个命令
 * 既作为**本地 HTTP 服务**运行，也作为面向适配器和测试的 **JSON 行网关**运行。
 * 从壁挂面板接收**一个轮次的音频**，运行你配置的语音引擎，并以文字回答；配有语音合成器时还以音频回答。
 * 记录**决策，绝不记录音频或原话**：只保存转写文本的带密钥摘要（HMAC-SHA-256）。
+* 在布防或撤防之前**复述听到的内容**并要求口头回答“是”（“听到的是：……请说是以确认。”），这样被听成相反意思的指令可以被拒绝；灯光也要求同样的口头确认（`ARMOR_VOICE_CONFIRM_ACTIONS=off` 只对灯光关闭它，布防和撤防从不受影响）。
+* 可以向语音识别程序提供**封闭语法**（`ARMOR_VOICE_GRAMMAR=on`，默认关闭）：封闭列表中的每个短语、各语言的“是”和“否”以及数字词。仅在主机上测试过，未用真实模型或麦克风试过。
 
 **它不做什么**
 
@@ -287,6 +289,8 @@ PIN（4 到 12 位数字，`ARMOR_VOICE_SILENCE_PIN`）以恒定时间比较，�
 | `ARMOR_VOICE_ENGINE_*` | 可选 | 传给语音引擎（连同每个轮次设置的 `ARMOR_VOICE_LANGUAGE`） |
 | `ARMOR_WAKE_WORD` | 可选 | `on` 会在 `/v1/wake` 之后启动本地唤醒词检测器（openWakeWord，无云）；其他任何值都保持关闭 |
 | `ARMOR_WAKE_MODELS`, `ARMOR_WAKE_CONFIG` | 可选 | 检测器模型所在的文件夹，以及 `wake_words.json` 的路径（每种语言的短语、模型和阈值；没有它则为英语和西班牙语） |
+| `ARMOR_VOICE_CONFIRM_ACTIONS` | 可选 | `off` 让灯光不再要求口头“是”（默认开启）；布防和撤防无论此项如何都始终要求 |
+| `ARMOR_VOICE_GRAMMAR` | 可选 | `on` 在 `ARMOR_VOICE_ENGINE_GRAMMAR` 中向语音识别程序提供该语言的封闭语法（默认关闭；`python -m armor_voice_ai.grammar 语言` 可打印） |
 
 ### 命令行
 
@@ -323,7 +327,7 @@ PIN（4 到 12 位数字，`ARMOR_VOICE_SILENCE_PIN`）以恒定时间比较，�
 $env:PYTHONPATH = "src"
 
 # 1. 测试
-python -m unittest discover -s tests                      # 295 项测试
+python -m unittest discover -s tests                      # 314 项测试
 
 # 2. 网关，每行一个 JSON 对象
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -364,11 +368,11 @@ python -I tools/armor_ci_validate.py        # 清单、版本、更新日志和 
 
 | 测试文件 | 测试数 | 覆盖内容 |
 |---|---|---|
-| `test_silence.py` | 31 | 静音策略、八种语言的口述 PIN、锁定 |
-| `test_edges.py` | 29 | 行协议、服务设置、与服务器的连接（回环上的替身）、引擎的限制 |
-| `test_gateway.py` | 23 | 网关、确认、重放和伪造 |
-| `test_turn.py` | 15 | 轮次、引擎、口述的“是”和“否”、时间预算 |
-| `test_languages.py` | 11 | 规范形式的短语、没有短语对应两个命令、每种语言都能布防、撤防、查询和静音 |
+| `test_silence.py` | 47 | 静音策略、八种语言的口述 PIN、锁定 |
+| `test_edges.py` | 32 | 行协议、服务设置、与服务器的连接（回环上的替身）、引擎的限制 |
+| `test_gateway.py` | 24 | 网关、确认、重放和伪造 |
+| `test_turn.py` | 32 | 轮次、引擎、口述的“是”和“否”、时间预算 |
+| `test_languages.py` | 12 | 规范形式的短语、没有短语对应两个命令、每种语言都能布防、撤防、查询和静音 |
 | `test_service.py` | 5 | HTTP 路由 |
 
 GitHub Actions 在每次 push 和 pull request 时运行 A.R.M.O.R. 基线：先验证清单、版本、更新日志和 README 一致性，再运行项目自身的构建和测试。

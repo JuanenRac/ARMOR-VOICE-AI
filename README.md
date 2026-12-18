@@ -22,14 +22,14 @@
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Language">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-295%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-314%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what runs today:** The intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit are real and tested (295 tests), and the server asks the service on the CM5 test bench. **No speech recognition or synthesis engine is part of this repository**: `/v1/turn` runs the commands you configure for them, and none has been tried with a real microphone yet; the touch panel that is meant to carry the assistant has not run on a board.
+**Honesty check - what runs today:** The intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit are real and tested (314 tests), and the server asks the service on the CM5 test bench. **No speech recognition or synthesis engine is part of this repository**: `/v1/turn` runs the commands you configure for them, and none has been tried with a real microphone yet; the touch panel that is meant to carry the assistant has not run on a board.
 
 ---
 
@@ -41,7 +41,7 @@
 | Maturity | Established |
 | Role | Offline speech and intent gateway (family: Core Services, parent: ARMOR-SERVER) |
 | Stack | Python 3.11+, standard library only |
-| Tests | 295 (`python -m unittest discover -s tests`) |
+| Tests | 314 (`python -m unittest discover -s tests`) |
 | Commands | 16 (11 that ask, 5 that act), 450 phrases, 8 languages |
 | Listens on | `127.0.0.1:18090` (loopback only), with a token |
 | Runs on | The CM5 test bench (as a service) or any computer |
@@ -59,7 +59,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Area | State | What it means here |
 |---|---|---|
 | Software | 🟡 | The intent rules, the local service and the turn endpoint run as a service on the CM5 test bench, but no speech recognition or synthesis engine is part of the repository: it runs the commands you configure for them. |
-| Tests | 🟢 | 295 tests pass (`python -m unittest discover -s tests`): the intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit. |
+| Tests | 🟢 | 314 tests pass (`python -m unittest discover -s tests`): the intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit. |
 | Hardware | 🔴 | No microphone or speech engine has been tried, and the touch panel that is meant to carry the assistant has not run on a board. |
 | Security | 🟠 | The confirmation is signed and tied to its speaker, and the audit is tested on the host; there has been no independent review. |
 | Integration | 🟠 | The server asks the service on the CM5 test bench; the voice flow with the touch panel has not run. |
@@ -81,6 +81,8 @@ The text that comes out of a speech recogniser is *untrusted input*. So it is no
 * Runs as a **local HTTP service** and as a **JSON-lines gateway** for adapters and tests.
 * Takes the **audio of a turn** from the wall panel, runs the speech engines you configure and answers in text and, with a speech synthesiser, in audio.
 * Records **decisions, never audio or words**: a keyed digest (HMAC-SHA-256) of the transcript.
+* Reads back **what it heard** before it arms or disarms, and asks for a spoken yes ("I heard: ... Say yes to confirm."), so an order heard as its opposite can be refused; the lights ask for the same spoken yes (`ARMOR_VOICE_CONFIRM_ACTIONS=off` turns it off for the lights only, never for arming or disarming).
+* Can give the speech program a **closed grammar** (`ARMOR_VOICE_GRAMMAR=on`, off by default): every phrase of the closed list, the yes and no and the digit words of each language. Tested on the host only, not with a real model or a microphone.
 
 **What it does not do**
 
@@ -287,6 +289,8 @@ Outcomes: `accepted`, `confirmation-needed`, `confirmation-refused`, `pin-needed
 | `ARMOR_VOICE_ENGINE_*` | optional | Passed on to the speech engines (together with `ARMOR_VOICE_LANGUAGE`, set per turn) |
 | `ARMOR_WAKE_WORD` | optional | `on` starts the local wake word detector (openWakeWord, no cloud) behind `/v1/wake`; any other value leaves it off |
 | `ARMOR_WAKE_MODELS`, `ARMOR_WAKE_CONFIG` | optional | The folder of the detector's models and the path of a `wake_words.json` (phrase, model and threshold for each language; without it, English and Spanish) |
+| `ARMOR_VOICE_CONFIRM_ACTIONS` | optional | `off` stops the lights from asking for a spoken yes (on by default); arming and disarming always ask, whatever this says |
+| `ARMOR_VOICE_GRAMMAR` | optional | `on` gives the speech program the closed grammar of the language in `ARMOR_VOICE_ENGINE_GRAMMAR` (off by default; `python -m armor_voice_ai.grammar LANGUAGE` prints it) |
 
 ### Command line
 
@@ -323,7 +327,7 @@ The service never writes what was said to a log, whatever the settings.
 $env:PYTHONPATH = "src"
 
 # 1. the tests
-python -m unittest discover -s tests                      # 295 tests
+python -m unittest discover -s tests                      # 314 tests
 
 # 2. the gateway, one JSON object per line
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -364,11 +368,11 @@ python -I tools/armor_ci_validate.py        # manifest, version, changelog and R
 
 | Test file | Tests | What it covers |
 |---|---|---|
-| `test_silence.py` | 31 | The silence policy, the spoken PIN in eight languages, the lock |
-| `test_edges.py` | 29 | The line protocol, the service settings, the link to the server (a stand-in on the loopback), the engines' limits |
-| `test_gateway.py` | 23 | The gateway, the confirmation, replays and forgeries |
-| `test_turn.py` | 15 | The turn, the engines, the spoken yes and no, the time budget |
-| `test_languages.py` | 11 | Phrases in normal form, no phrase for two commands, each language arms, disarms, asks and silences |
+| `test_silence.py` | 47 | The silence policy, the spoken PIN in eight languages, the lock |
+| `test_edges.py` | 32 | The line protocol, the service settings, the link to the server (a stand-in on the loopback), the engines' limits |
+| `test_gateway.py` | 24 | The gateway, the confirmation, replays and forgeries |
+| `test_turn.py` | 32 | The turn, the engines, the spoken yes and no, the time budget |
+| `test_languages.py` | 12 | Phrases in normal form, no phrase for two commands, each language arms, disarms, asks and silences |
 | `test_service.py` | 5 | The HTTP routes |
 
 GitHub Actions runs the A.R.M.O.R. baseline on every push and pull request: the validation of the manifest, version, changelog and README parity, then the project's own build and tests.
