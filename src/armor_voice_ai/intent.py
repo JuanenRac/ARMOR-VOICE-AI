@@ -28,7 +28,7 @@ ALLOWED = QUERIES | ACTIONS
 class IntentRisk:
     """What a spoken intent is worth, in one place: whether it only asks or does something, which confirmation it needs, whether a PIN is the proof and whether the wall panel may carry it out."""
     kind: str                  # "query" (nothing changes) or "action" (the server carries it out)
-    confirmation: str          # "none", "signed" (a token echoed back) or "policy" (the server's silence policy chooses)
+    confirmation: str          # "none", "signed" (a token echoed back), "spoken" (the phrase heard is read back and a spoken yes is needed) or "policy" (the server's silence policy chooses)
     pin_required: bool         # a PIN, typed on a screen, is the proof (never said aloud)
     allowed_from_panel: bool   # whether the panel's voice turn may carry it out
 
@@ -39,11 +39,13 @@ RISK: dict[str, IntentRisk] = {
     ARM: IntentRisk("action", "signed", False, True),
     DISARM: IntentRisk("action", "signed", True, False),
     SILENCE: IntentRisk("action", "policy", False, True),
-    "lights_on": IntentRisk("action", "none", False, True),
-    "lights_off": IntentRisk("action", "none", False, True),
+    "lights_on": IntentRisk("action", "spoken", False, True),
+    "lights_off": IntentRisk("action", "spoken", False, True),
 }
 #: Intents that change the security state and therefore need an explicit signed confirmation turn.
 SENSITIVE = frozenset(name for name, risk in RISK.items() if risk.confirmation == "signed")
+#: Intents that move something in the house and are confirmed by the panel turn itself: the phrase heard is read back and a spoken yes is waited for before the server is asked.
+SPOKEN_CONFIRMED = frozenset(name for name, risk in RISK.items() if risk.confirmation == "spoken")
 
 
 def allowed_from_panel(intent: object, disarm_by_voice: bool = False) -> bool:
@@ -74,6 +76,9 @@ _FILLER = re.compile(
 _PUNCTUATION = re.compile(r"[^\w\s]")
 # A German recogniser writes some compound verbs as two words ("scharf schalten"); the phrases are written as one.
 _SPLIT_VERB = re.compile(r"\b(scharf|unscharf|stumm) (schalten)\b")
+# A recogniser also splits the prefix of "desactivar", "desarmar", "disattiva", "disarm" from the rest ("des activa la alarma"); the phrases are written as one word. Only a prefix that was
+# heard is joined, so this never turns an order into its opposite: "activa la alarma" stays "activa la alarma".
+_SPLIT_PREFIX = re.compile(r"\b(des|dis) (activ|ativ|attiv|arm)(\w*)\b")
 _KANA_MARKS = frozenset("\u3099\u309a")
 
 
@@ -83,7 +88,7 @@ def normalize_text(text: str) -> str:
     # The voiced marks of kana (U+3099, U+309A) are part of the letter ("ば" is not "は"): only the accents of the other scripts are dropped.
     without_accents = unicodedata.normalize("NFC", "".join(char for char in folded if char in _KANA_MARKS or not unicodedata.combining(char)))
     cleaned = _FILLER.sub(" ", _PUNCTUATION.sub(" ", without_accents))
-    return _SPLIT_VERB.sub(r"\1\2", " ".join(cleaned.split()))
+    return _SPLIT_PREFIX.sub(r"\1\2\3", _SPLIT_VERB.sub(r"\1\2", " ".join(cleaned.split())))
 
 
 # The allow-list: every phrase of phrases.py, normalised with the same function that normalises what is heard (so a phrase written with its accents matches what was said

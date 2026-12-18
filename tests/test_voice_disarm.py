@@ -5,7 +5,7 @@ import unittest
 from armor_voice_ai.intent import DISARM, allowed_from_panel, parse_intent
 from armor_voice_ai.phrases import PHRASES
 from armor_voice_ai.silence_policy import disarm_by_voice, policy_from_header, spoken_digits
-from armor_voice_ai.turn import ASK_CONFIRM, DISARM_REFUSED, TurnService, _YES_RAW
+from armor_voice_ai.turn import DISARM_REFUSED, TurnService, _YES_RAW, confirmation_question
 
 from test_turn import SPEECH, engine_saying
 
@@ -29,7 +29,7 @@ class VoiceDisarmTests(unittest.TestCase):
             with self.subTest(language=language):
                 server = Server()
                 service = TurnService(engine_saying(phrases[0]), None, server)
-                self.assertEqual(service.handle(SPEECH, language, "panel", VOICE)["reply"], ASK_CONFIRM["disarm"][language])   # the question names the action
+                self.assertEqual(service.handle(SPEECH, language, "panel", VOICE)["reply"], confirmation_question("disarm", phrases[0], language))   # the question reads back the words and names the action
                 service._stt = engine_saying(_YES_RAW[language][0])
                 self.assertEqual(service.handle(SPEECH, language, "panel", VOICE)["reply"], "System disarmed.")
                 self.assertEqual(server.asked[-1], (phrases[0], language, "tok"))
