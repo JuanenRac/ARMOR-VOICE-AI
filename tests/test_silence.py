@@ -80,8 +80,11 @@ class PolicyParsingTests(unittest.TestCase):
 
 
 class OffTests(unittest.TestCase):
-    def test_without_a_policy_silence_is_accepted_at_once(self):
-        service, server, _ = turns("silence the alarm")
+    def test_without_a_policy_silence_asks_for_a_spoken_yes_and_then_goes_on(self):
+        service, server, _ = turns("silence the alarm", "yes")
+        answer = service.handle(SPEECH, "en", "panel")
+        self.assertIn("Silence the alarm? Say yes to confirm.", answer["reply"])
+        self.assertEqual(server.asked, [])
         answer = service.handle(SPEECH, "en", "panel")
         self.assertEqual(answer["reply"], "Alarms acknowledged.")
         self.assertEqual(server.asked, [("silence the alarm", None)])
@@ -89,7 +92,7 @@ class OffTests(unittest.TestCase):
     def test_off_asked_for_is_the_same(self):
         service, server, _ = turns("silence the alarm")
         service.handle(SPEECH, "en", "panel", {"silence_confirmation": "off"})
-        self.assertEqual(len(server.asked), 1)
+        self.assertEqual(server.asked, [])
 
 
 class DoubleTurnTests(unittest.TestCase):
@@ -311,7 +314,8 @@ class HttpPolicyTests(unittest.TestCase):
 
             self.assertIn("PIN", post('{"silence_confirmation":"pin"}')["reply"])
             self.assertEqual(asked.asked, [])
-            self.assertEqual(post(None)["reply"], "Alarms acknowledged.")   # no header: off, as before
+            self.assertIn("Silence the alarm? Say yes", post(None)["reply"])   # no header: off, so the spoken yes of the panel is asked for
+            self.assertEqual(asked.asked, [])
         finally:
             server.shutdown()
             server.server_close()

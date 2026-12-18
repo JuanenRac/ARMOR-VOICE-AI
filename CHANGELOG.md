@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Silencing the alarm by voice with the silence policy off now asks for a spoken yes too:** the panel reads back the words it heard and names the action ("Silence the alarm? Say yes to confirm.", in the eight languages), and only a yes from the same panel, within half a minute and once, sends the silence on to the server (which is not asked a second time). It is the same mechanism as the lights; `ARMOR_VOICE_CONFIRM_ACTIONS=off` does not affect it. The PIN, the number on the screen and the double turn policies are unchanged. Host tests only.
+
 ## [0.4.2] - Read back what was heard, a closed grammar for the recogniser and a corpus measure
 
 - **The words that were heard are read back before any order that does something:** the question before arming or disarming now starts with what the recogniser wrote ("I heard: ...", in the eight languages), so an order heard as its opposite ("desactiva la alarma" written as "activa la alarma") is told and can be refused with a no.
