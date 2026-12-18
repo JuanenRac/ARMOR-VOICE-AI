@@ -16,6 +16,7 @@ says yes (in the language of the panel) as the confirmation, and the next that s
 
 from __future__ import annotations
 
+import atexit
 import base64
 import contextvars
 import http.client
@@ -23,6 +24,7 @@ import ipaddress
 import json
 import logging
 import os
+import queue
 import re
 import subprocess
 import threading
@@ -153,6 +155,168 @@ class CommandEngine:
         if done.returncode != 0 or len(done.stdout) > limit:
             raise TurnError(502, "engine_failed")
         return done.stdout
+
+
+RESIDENT_MAX_PROGRAMS = 2           # per engine: one for each of the two languages used last; each one holds a model in memory
+RESIDENT_LOAD_S = 120.0             # a program that has not said it is ready after this long is stopped
+RESIDENT_MAX_FRAME = 4 * 1024 * 1024
+
+
+def resident_enabled() -> bool:
+    return os.environ.get("ARMOR_VOICE_RESIDENT", "off").strip().lower() == "on"
+
+
+class _Resident:
+    """One running speech program: it wrote a ready frame once its model was loaded and then answers one request at a time."""
+
+    def __init__(self, argv: list[str], env: dict[str, str]) -> None:
+        self.turn = threading.Lock()
+        self.ready = False
+        self.stopped = False
+        self.started = time.monotonic()
+        self._frames: queue.Queue[tuple[int, bytes] | None] = queue.Queue()
+        try:
+            self.process = subprocess.Popen([*argv, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)   # noqa: S603 - the program of the installation, no shell
+        except OSError as error:
+            raise TurnError(502, "engine_failed") from error
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self) -> None:
+        stream = self.process.stdout
+        assert stream is not None
+        try:
+            while True:
+                head = stream.read(5)
+                size = int.from_bytes(head[1:5], "big")
+                if len(head) != 5 or size > RESIDENT_MAX_FRAME:
+                    break
+                payload = stream.read(size)
+                if len(payload) != size:
+                    break
+                self._frames.put((head[0], payload))
+        except (OSError, ValueError):
+            pass   # the pipe was closed under the reader: the same as the end of the program
+        self._frames.put(None)
+
+    def _send(self, data: bytes) -> None:
+        stream = self.process.stdin
+        assert stream is not None
+        try:
+            stream.write(len(data).to_bytes(4, "big") + data)
+            stream.flush()
+        except (OSError, ValueError):
+            pass   # the program ended: the reader says so
+
+    def usable(self) -> bool:
+        return not self.stopped and self.process.poll() is None
+
+    def stop(self) -> None:
+        self.stopped = True
+        self.process.kill()
+        self.process.wait()
+        for stream in (self.process.stdin, self.process.stdout):
+            try:
+                if stream is not None:
+                    stream.close()
+            except OSError:
+                pass
+
+    def ask(self, data: bytes, limit: int, end: float) -> bytes:
+        """The answer to one request, before `end`. A program that is still loading its model is left to finish; one that is late with an answer is stopped."""
+        if not self.ready:
+            try:
+                first = self._frames.get(timeout=max(0.0, end - time.monotonic()))
+            except queue.Empty:
+                if time.monotonic() - self.started > RESIDENT_LOAD_S:
+                    self.stop()
+                raise TurnError(502, "engine_failed") from None
+            if first != (0, b""):
+                self.stop()
+                raise TurnError(502, "engine_failed")
+            self.ready = True
+        # written from a thread of its own: a program that stopped reading must not hold the turn past its time
+        threading.Thread(target=self._send, args=(data,), daemon=True).start()
+        try:
+            answer = self._frames.get(timeout=max(0.0, end - time.monotonic()))
+        except queue.Empty:
+            answer = None
+        if answer is None:
+            self.stop()
+            raise TurnError(502, "engine_failed")
+        if answer[0] != 0 or len(answer[1]) > limit:
+            raise TurnError(502, "engine_failed")
+        return answer[1]
+
+
+class ResidentEngine(CommandEngine):
+    """The same kind of program, started once with `--serve` and kept running, so that its model is loaded once and not at every turn (ARMOR_VOICE_RESIDENT=on, off by default).
+
+    The form on its standard input and output: first the program writes a ready frame (status 0, length 0); each request is four bytes of length (big endian) and the data; each
+    answer is a status byte (0 is success), four bytes of length and the result. One program for each language (and grammar) used, at most RESIDENT_MAX_PROGRAMS."""
+
+    def __init__(self, command: str | list[str], timeout_s: float = ENGINE_TIMEOUT_S) -> None:
+        super().__init__(command, timeout_s)
+        self._lock = threading.Lock()
+        self._programs: dict[tuple[str, str], _Resident] = {}   # the one used longest ago comes first
+        atexit.register(self.close)
+
+    def _program(self, language: str) -> _Resident:
+        env = self._environment(language)
+        key = (language, env.get("ARMOR_VOICE_ENGINE_GRAMMAR", ""))
+        with self._lock:
+            program = self._programs.pop(key, None)
+            if program is None or not program.usable():
+                if program is not None:
+                    program.stop()
+                program = _Resident(self._argv, env)
+            self._programs[key] = program
+            for old, other in list(self._programs.items()):
+                if len(self._programs) <= RESIDENT_MAX_PROGRAMS:
+                    break
+                if other is not program and other.turn.acquire(blocking=False):   # one that is answering is left alone
+                    del self._programs[old]
+                    other.stop()
+                    other.turn.release()
+            return program
+
+    def preload(self, language: str) -> None:
+        """Starts the program of a language ahead of its first turn; its model loads while nobody waits."""
+        self._program(language)
+
+    def run(self, data: bytes, language: str, limit: int, deadline: float | None = None) -> bytes:
+        now = time.monotonic()
+        end = now + (self._timeout if deadline is None else max(1.0, min(self._timeout, deadline - now)))
+        program = self._program(language)
+        if not program.turn.acquire(timeout=max(0.0, end - time.monotonic())):
+            raise TurnError(502, "engine_failed")
+        try:
+            return program.ask(data, limit, end)
+        finally:
+            program.turn.release()
+
+    def close(self) -> None:
+        with self._lock:
+            programs, self._programs = list(self._programs.values()), {}
+        for program in programs:
+            program.stop()
+
+
+def engine_from_command(command: str) -> CommandEngine | None:
+    """The engine of a setting: resident when ARMOR_VOICE_RESIDENT=on, one process for each turn otherwise, none for an empty setting."""
+    if not command:
+        return None
+    return ResidentEngine(command) if resident_enabled() else CommandEngine(command)
+
+
+def preload_engines(engines: tuple[CommandEngine | None, ...], languages: str) -> None:
+    """Loads the resident programs of the languages of ARMOR_VOICE_RESIDENT_PRELOAD (a comma-separated list) at start. A language that cannot start is told in the log, no more."""
+    for language in (item.strip() for item in languages.split(",")):
+        for engine in engines:
+            if language in YES and isinstance(engine, ResidentEngine):
+                try:
+                    engine.preload(language)
+                except TurnError:
+                    LOG.warning("the resident speech program for %s did not start", language)
 
 
 def wav_from_pcm(pcm: bytes, rate: int = 16_000) -> bytes:

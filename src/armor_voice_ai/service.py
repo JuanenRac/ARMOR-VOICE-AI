@@ -28,7 +28,7 @@ from .confirmation import ConfirmationSigner
 from .gateway import MAX_LINE_BYTES, SPEECH_BY_LANGUAGE, handle_request
 from .silence_policy import PinGuard, policy_from_header
 from .wakeword import MAX_CHUNK_BYTES, OpenWakeWordDetector, WakeError, WakeService, generic_models_on, load_words
-from .turn import MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, CommandEngine, TurnError, TurnService, check_engines, server_link_from_env
+from .turn import MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, TurnError, TurnService, check_engines, engine_from_command, preload_engines, server_link_from_env
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit("refusing to listen on a non-loopback address without --allow-remote")
     if args.check_engines:
         stt_command, tts_command = os.environ.get("ARMOR_VOICE_STT_COMMAND", "").strip(), os.environ.get("ARMOR_VOICE_TTS_COMMAND", "").strip()
-        report = check_engines(CommandEngine(stt_command) if stt_command else None, CommandEngine(tts_command) if tts_command else None)
+        report = check_engines(engine_from_command(stt_command), engine_from_command(tts_command))
         print(json.dumps(report, indent=2))
         raise SystemExit(0 if any(item.get("configured") for item in report) and all(item.get("ok", True) for item in report) else 1)
     token = _read_token(args)
@@ -234,7 +234,9 @@ def main(argv: list[str] | None = None) -> None:
     except ValueError as error:
         raise SystemExit(f"ARMOR_VOICE_SILENCE_PIN is not valid: {error}") from None   # the value itself is never printed
     signer = ConfirmationSigner()
-    turns = TurnService(CommandEngine(stt) if stt else None, CommandEngine(tts) if tts else None, link, pin_guard=guard, signer=signer)
+    engines = engine_from_command(stt), engine_from_command(tts)
+    preload_engines(engines, os.environ.get("ARMOR_VOICE_RESIDENT_PRELOAD", ""))
+    turns = TurnService(*engines, link, pin_guard=guard, signer=signer)
     wake = None
     if os.environ.get("ARMOR_WAKE_WORD", "").strip().lower() == "on":
         try:
