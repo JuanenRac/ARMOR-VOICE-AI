@@ -112,6 +112,36 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
             finally:
                 turn_slots.release()
 
+        def _transcribe(self) -> None:
+            """Audio in with a closed list of phrases (`X-Armor-Grammar`: base64 of a JSON array), `{"heard"}` out. Nothing is understood or carried out."""
+            language = self.headers.get("X-Armor-Language", "en")
+            try:
+                length = int(self.headers.get("Content-Length", "-1"))
+            except ValueError:
+                length = -1
+            if length <= 0 or length > MAX_AUDIO_BYTES:
+                self._refuse_unread(length)
+                return self._send(413 if length > MAX_AUDIO_BYTES else 411, {"error": "bad audio length"})
+            pcm = self.rfile.read(length)
+            if language not in SPEECH_BY_LANGUAGE:
+                return self._send(422, {"error": "invalid language"})
+            if turns is None:
+                return self._send(501, {"error": "stt_unavailable"})
+            if not self.headers.get("Content-Type", "").lower().startswith("audio/l16"):
+                return self._send(415, {"error": "audio/L16;rate=16000 is expected"})
+            try:
+                phrases = json.loads(base64.b64decode(self.headers.get("X-Armor-Grammar", ""), validate=True).decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                return self._send(422, {"error": "invalid_grammar"})
+            if not turn_slots.acquire(blocking=False):
+                return self._send(503, {"error": "busy"})
+            try:
+                self._send(200, {"heard": turns.transcribe(pcm, language, phrases)})
+            except TurnError as error:
+                self._send(error.status, {"error": error.code})
+            finally:
+                turn_slots.release()
+
         def _speak(self) -> None:
             """A sentence in, its audio out: `{"text", "language"}` gives `{"audio": "<base64 of 16 kHz 16-bit mono PCM>"}`. The speech engine says it and nothing else happens."""
             if turns is None or not turns.can_speak:
@@ -165,6 +195,10 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
                 if not self._authorized():
                     return self._send(401, {"error": "unauthorized"})
                 return self._wake()
+            if self.path == "/v1/transcribe":
+                if not self._authorized():
+                    return self._send(401, {"error": "unauthorized"})
+                return self._transcribe()
             if self.path == "/v1/speak":
                 if not self._authorized():
                     return self._send(401, {"error": "unauthorized"})
