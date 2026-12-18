@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The speech programs can stay running instead of starting at every turn, off by default:** with `ARMOR_VOICE_RESIDENT=on` each program is started once with `--serve`, loads its model once and answers turn after turn, one program for each language in use (at most two for hearing and two for speaking); one that stops answering is stopped and started again, and one still loading is left to finish. `ARMOR_VOICE_RESIDENT_PRELOAD` loads the languages of a list when the service starts. The programs of ARMOR-DEVOPS have that form. Tested with stand-in programs only; not tried with the real models or on the CM5. See [docs/SERVICE.md](docs/SERVICE.md).
+
 - The generated README files (eight languages) are regenerated from the current sources, so the figures they state (test counts and the like) match the repository again.
 - **Silencing the alarm by voice with the silence policy off now asks for a spoken yes too:** the panel reads back the words it heard and names the action ("Silence the alarm? Say yes to confirm.", in the eight languages), and only a yes from the same panel, within half a minute and once, sends the silence on to the server (which is not asked a second time). It is the same mechanism as the lights; `ARMOR_VOICE_CONFIRM_ACTIONS=off` does not affect it. The PIN, the number on the screen and the double turn policies are unchanged. Host tests only.
 
