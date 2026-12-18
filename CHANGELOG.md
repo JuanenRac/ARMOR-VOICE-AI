@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.2] - Read back what was heard, a closed grammar for the recogniser and a corpus measure
+
 - **The words that were heard are read back before any order that does something:** the question before arming or disarming now starts with what the recogniser wrote ("I heard: ...", in the eight languages), so an order heard as its opposite ("desactiva la alarma" written as "activa la alarma") is told and can be refused with a no.
 - **The lights ask for a spoken yes too:** `lights_on` and `lights_off` are no longer asked of the server on the first thing said; the panel reads back the words and names the action, and only a yes from the same panel, within half a minute and once, sends the order on. `ARMOR_VOICE_CONFIRM_ACTIONS=off` turns that off for the lights; arming and disarming are never affected.
 - **A closed grammar for the recogniser (`ARMOR_VOICE_GRAMMAR=on`, off by default):** `grammar.py` writes, for each of the eight languages, the list of every phrase of the closed list plus the words of yes and no and the digit words, and `[unk]`; the speech program gets it in `ARMOR_VOICE_ENGINE_GRAMMAR` (the form Vosk takes for a restricted grammar). `python -m armor_voice_ai.grammar LANGUAGE` prints it. Host tests only: not tried with a real model or a microphone.
