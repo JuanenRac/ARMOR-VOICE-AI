@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The service can write down an order out of a closed list:** `POST /v1/transcribe` takes a recording and the list of phrases the caller understands (header `X-Armor-Grammar`, base64 of a JSON array, at most 256 phrases) and answers `{"heard": "..."}` with what the speech engine wrote, using that list as its grammar. It understands nothing, asks nothing of the server, carries out nothing and keeps nothing; a request without a list is refused. ARMOR-SERVER uses it for the solar wall screen. Not tried with a real model.
+
 - **The speech programs can stay running instead of starting at every turn, off by default:** with `ARMOR_VOICE_RESIDENT=on` each program is started once with `--serve`, loads its model once and answers turn after turn, one program for each language in use (at most two for hearing and two for speaking); one that stops answering is stopped and started again, and one still loading is left to finish. `ARMOR_VOICE_RESIDENT_PRELOAD` loads the languages of a list when the service starts. The programs of ARMOR-DEVOPS have that form. Tested with stand-in programs only; not tried with the real models or on the CM5. See [docs/SERVICE.md](docs/SERVICE.md).
 
 - The generated README files (eight languages) are regenerated from the current sources, so the figures they state (test counts and the like) match the repository again.

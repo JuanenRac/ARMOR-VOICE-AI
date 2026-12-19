@@ -53,6 +53,8 @@ PANEL_WAITS_S = 12.0
 PANIC_CHECK_TIMEOUT_S = 3.0        # the check may not eat the budget of the turn
 MAX_HEARD_CHARS = 200              # what the server and the intent engine take
 MAX_SPEAK_CHARS = 300              # the longest sentence `speak` says (an alarm is a few words)
+MAX_GRAMMAR_PHRASES = 256          # the longest closed list a caller of `transcribe` may give
+MAX_GRAMMAR_PHRASE_BYTES = 96
 _ENGINE_ENVIRONMENT = ("PATH", "HOME", "USERPROFILE", "LANG", "LANGUAGE", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "LD_LIBRARY_PATH", "PYTHONPATH")
 
 _YES_RAW = {"en": ("yes", "yeah", "confirm", "do it"), "es": ("sí", "si", "confirmo", "adelante", "vale"), "de": ("ja", "bestätige", "mach das"), "fr": ("oui", "confirme", "vas-y"),
@@ -135,21 +137,23 @@ class CommandEngine:
         self._timeout = timeout_s
 
     @staticmethod
-    def _environment(language: str) -> dict[str, str]:
+    def _environment(language: str, grammar: str | None = None) -> dict[str, str]:
         """What the engine is given to run with: the usual environment without any secret (the tokens of this service and of the server are not for a speech program), and the language."""
         # a short list of what a speech program needs, not a list of what to take away: a secret in a variable nobody thought of never reaches it
         kept = {key: value for key, value in os.environ.items() if key.upper() in _ENGINE_ENVIRONMENT or key.upper().startswith(("LC_", "ARMOR_VOICE_ENGINE_"))}
         kept["ARMOR_VOICE_LANGUAGE"] = language
         kept.pop("ARMOR_VOICE_ENGINE_GRAMMAR", None)   # never a list somebody left in the environment: it is the one written here, or none
         from . import grammar as _grammar   # here, not at the top: the grammar reads the answer words of this module
-        if _grammar.enabled() and language in _grammar.LANGUAGES:
+        if grammar is not None:   # the closed list of this one request (transcribe)
+            kept["ARMOR_VOICE_ENGINE_GRAMMAR"] = grammar
+        elif _grammar.enabled() and language in _grammar.LANGUAGES:
             kept["ARMOR_VOICE_ENGINE_GRAMMAR"] = _grammar.grammar_json(language)
         return kept
 
-    def run(self, data: bytes, language: str, limit: int, deadline: float | None = None) -> bytes:
+    def run(self, data: bytes, language: str, limit: int, deadline: float | None = None, grammar: str | None = None) -> bytes:
         timeout = self._timeout if deadline is None else max(1.0, min(self._timeout, deadline - time.monotonic()))
         try:
-            done = subprocess.run(self._argv, input=data, capture_output=True, timeout=timeout, check=False, env=self._environment(language))
+            done = subprocess.run(self._argv, input=data, capture_output=True, timeout=timeout, check=False, env=self._environment(language, grammar))
         except (OSError, subprocess.TimeoutExpired) as error:
             raise TurnError(502, "engine_failed") from error
         if done.returncode != 0 or len(done.stdout) > limit:
@@ -260,8 +264,8 @@ class ResidentEngine(CommandEngine):
         self._programs: dict[tuple[str, str], _Resident] = {}   # the one used longest ago comes first
         atexit.register(self.close)
 
-    def _program(self, language: str) -> _Resident:
-        env = self._environment(language)
+    def _program(self, language: str, grammar: str | None = None) -> _Resident:
+        env = self._environment(language, grammar)
         key = (language, env.get("ARMOR_VOICE_ENGINE_GRAMMAR", ""))
         with self._lock:
             program = self._programs.pop(key, None)
@@ -283,10 +287,10 @@ class ResidentEngine(CommandEngine):
         """Starts the program of a language ahead of its first turn; its model loads while nobody waits."""
         self._program(language)
 
-    def run(self, data: bytes, language: str, limit: int, deadline: float | None = None) -> bytes:
+    def run(self, data: bytes, language: str, limit: int, deadline: float | None = None, grammar: str | None = None) -> bytes:
         now = time.monotonic()
         end = now + (self._timeout if deadline is None else max(1.0, min(self._timeout, deadline - now)))
-        program = self._program(language)
+        program = self._program(language, grammar)
         if not program.turn.acquire(timeout=max(0.0, end - time.monotonic())):
             raise TurnError(502, "engine_failed")
         try:
@@ -317,6 +321,15 @@ def preload_engines(engines: tuple[CommandEngine | None, ...], languages: str) -
                     engine.preload(language)
                 except TurnError:
                     LOG.warning("the resident speech program for %s did not start", language)
+
+
+def closed_list(phrases: object) -> str:
+    """The list of phrases of a request as the JSON a recogniser takes, or a refusal: free recognition is never used in its place."""
+    def fits(item: object) -> bool:
+        return isinstance(item, str) and item.isprintable() and 0 < len(item.encode("utf-8", "replace")) <= MAX_GRAMMAR_PHRASE_BYTES
+    if not isinstance(phrases, list) or not 0 < len(phrases) <= MAX_GRAMMAR_PHRASES or not all(fits(item) for item in phrases):
+        raise TurnError(422, "invalid_grammar")
+    return json.dumps(phrases, ensure_ascii=False, separators=(",", ":"))
 
 
 def wav_from_pcm(pcm: bytes, rate: int = 16_000) -> bytes:
@@ -498,6 +511,16 @@ class TurnService:
         if not audio or len(audio) > MAX_REPLY_AUDIO_BYTES or len(audio) % 2:
             raise TurnError(502, "engine_failed")
         return audio
+
+    def transcribe(self, pcm: bytes, language: str, phrases: object) -> str:
+        """Only writes down what was said, out of the closed list the caller gives (and `[unk]`): nothing is understood, asked of the server, carried out or kept."""
+        if self._stt is None:
+            raise TurnError(501, "stt_unavailable")
+        if not pcm or len(pcm) > MAX_AUDIO_BYTES or len(pcm) % 2:
+            raise TurnError(413 if len(pcm) > MAX_AUDIO_BYTES else 400, "bad_audio")
+        grammar = closed_list(phrases)
+        heard = self._stt.run(wav_from_pcm(pcm), language, 4_096, deadline=time.monotonic() + TURN_BUDGET_S, grammar=grammar)
+        return heard.decode("utf-8", "replace").strip()[:MAX_HEARD_CHARS]
 
     def handle(self, pcm: bytes, language: str, client: str, policy: object = None, panel: str = "") -> dict[str, object]:
         """One spoken turn. `panel` is the id of the wall panel that spoke (from `X-Armor-Panel`); it is handed back to the server on the command so that what the panel asked is written down as that panel."""
