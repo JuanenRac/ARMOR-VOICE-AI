@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The Wyoming service with input that is wrong in every way a header, its extra data or its payload can be, the start-up of the program and the connections beyond the limit. Nothing here
 listens on a port except the one socket test, which uses the loopback address and a port the system chooses."""
 import io

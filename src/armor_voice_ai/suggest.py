@@ -1,6 +1,6 @@
 """A "did you mean" for questions that nearly matched, off by default.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 The closed list of intent.py decides what a command is. This module only *suggests*: when the words are not on the list but are very close to a phrase of a command that
 merely asks (nothing changes), the person is asked "did you mean ...?" and a spoken yes asks that phrase. A command that does something (arm, disarm, silence, the lights)

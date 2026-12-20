@@ -1,6 +1,6 @@
 """The two-turn policy for spoken commands.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 * An unknown or ambiguous phrase is not accepted.
 * the queries, ``silence`` and the lights are accepted at once (the server decides what a ``silence`` by voice is worth: it does not stop a critical alarm from being escalated).

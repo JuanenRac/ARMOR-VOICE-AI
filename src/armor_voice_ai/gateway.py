@@ -1,6 +1,6 @@
 """Line-oriented local gateway suitable for STT/TTS adapters and tests.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 Request  (one JSON object per line):
     {"text": "arm the system", "subject": "u-1"}        first turn (the subject, optional, is the person: the token is good only for them)

@@ -1,6 +1,6 @@
 """The resident form of the speech programs: started once, asked many times (ARMOR_VOICE_RESIDENT, off by default). The programs here are small stand-ins.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Speech-to-intent: a closed allow-list, never a free-form command.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 Speech recognition output is untrusted text. It is normalised (Unicode NFKC,
 lower case, punctuation and polite filler removed) and must then equal one of a

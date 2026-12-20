@@ -1,6 +1,6 @@
 """Signed, single-use confirmation tokens for security-changing commands.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 A confirmation is something the *service* issues and later checks, never
 something the caller merely claims. The first turn for "arm" returns a token

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The shared path of a spoken order to silence the alarm (ARMOR-COMMON conformance/voice/silence_path.json), played against the turn service for every confirmation mode."""
 import json
 import unittest

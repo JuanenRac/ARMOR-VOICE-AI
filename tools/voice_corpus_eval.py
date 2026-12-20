@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measures how the closed list of commands reads a corpus of written transcripts: reproducible, no audio, no recogniser.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 Every line of the corpus (`tests/voice_corpus.json` unless `--corpus` says another file; a line is `{"language", "heard", "expect"}` and `expect` is the command that must be
 understood, or null when the words must NOT trigger anything) is given to the same function the service uses. Each line ends as one of:

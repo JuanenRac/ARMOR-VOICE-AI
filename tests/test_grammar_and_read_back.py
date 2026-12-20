@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The closed grammar for a recogniser, the read-back of what was heard before an order that does something, and the corpus of written transcripts.
 The speech engine is a stand-in program that writes a transcript; no microphone, no audio and no recogniser is involved."""
 import json

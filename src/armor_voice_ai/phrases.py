@@ -1,6 +1,6 @@
 """The phrases of the closed allow-list, per command and per language.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 Written the way a person says them (accents, apostrophes, kana with their marks): intent.py normalises every one when it loads, with the same function that normalises what
 is heard, so they cannot drift apart. A phrase may belong to one command only (a test checks it). The commands are of two kinds: the ones that *ask* (the state, the alarms,

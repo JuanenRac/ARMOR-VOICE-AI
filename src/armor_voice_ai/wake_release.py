@@ -1,6 +1,6 @@
 """Prepares the wake word models for a release: checks each one, writes a manifest of their hashes and has the manifest signed, so that the models travel as assets of the release of this project.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 The models are trained by a person (docs/WAKE_TRAINING.md). What a release carries is each ``.onnx`` file plus ``armor-voice-wake-models-<version>.manifest``, a text file with one
 line per model (``language|file|bytes|sha256``), and the signature of that manifest: whoever downloads a model checks its hash against the manifest and the manifest against the

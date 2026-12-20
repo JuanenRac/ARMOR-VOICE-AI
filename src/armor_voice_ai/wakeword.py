@@ -1,6 +1,6 @@
 """The wake word of the wall panel: a small detector that runs on this machine and says when the word was spoken, so the panel starts listening for a command.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 Nothing leaves the machine: the detector is openWakeWord (an open source model that runs on the processor, no account, no key, no cloud), loaded only when it is asked for. The word
 is a setting, not code: ``wake_words.json`` names, for each of the eight languages, the phrase, the model file and the threshold, so a word in a language the family has no model for

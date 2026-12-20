@@ -1,5 +1,5 @@
 # ARMOR-VOICE-AI - tests/test_cut_answers.py
-# Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 """A server answer cut in the middle, and token and word files saved in another encoding."""
 from __future__ import annotations
 

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """Two edges of the turn that the main tests of the turn do not reach: a speech engine that fails must not take the written answer with it, and the questions that wait for a spoken yes are
 forgotten when their time is over (also those of other clients, whenever anybody asks)."""
 import sys

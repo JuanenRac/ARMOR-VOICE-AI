@@ -1,6 +1,6 @@
 """A Wyoming "handle" service over the closed list of commands, for Home Assistant's Assist.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 Wyoming is the small protocol Home Assistant's voice assistant uses to talk to its parts: one JSON line per event (`type`, `data`, and optionally `data_length` and
 `payload_length` for bytes that follow), over a TCP connection. This module answers the events of an intent handler:

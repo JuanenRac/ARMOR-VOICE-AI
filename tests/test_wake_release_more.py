@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The two ways out of the release tool that nobody took: a release without a signature (the manifest alone, as the manual step expects) and a file the tool cannot read."""
 import contextlib
 import io
