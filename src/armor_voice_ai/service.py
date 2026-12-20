@@ -1,6 +1,6 @@
 """The voice gateway as a small local HTTP service.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 The same closed gateway as the JSON-lines one (gateway.py): a request is `{"text", "language"?, "confirmation"?}` and the answer says what was understood, whether it needs
 a confirmation (a signed token to echo back) and what to say. This only decides - it understands a phrase and holds the two-turn confirmation of the sensitive ones; it

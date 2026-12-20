@@ -1,6 +1,6 @@
 """The closed grammar for a speech recogniser, one per language, built from the same list of phrases the service accepts.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 A recogniser that is free to write any word hears an order as a neighbour of it ("desactiva la alarma" as "activa la alarma"). A recogniser that can only write one of a short list of
 phrases (Vosk takes a JSON list of phrases and `[unk]`) has far fewer neighbours to choose. This module writes that list: every phrase of the closed list of the language, the words of

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The routes of the HTTP service that the happy path does not reach: a header that is not a number, a body that is shorter than it promised, a service that is busy, the speech and wake
 routes with and without their engines, and the start-up checks of the settings (the check of the engines, a wrong PIN, a wake word that cannot start)."""
 import contextlib

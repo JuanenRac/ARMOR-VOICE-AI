@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The branches nobody tried: the guards of the PIN and of the spoken number while they are locked, the sentences a panel asks the service to say, and the questions that wait for an answer
 and go stale. Every clock is a double and every engine is a one-line script, so nothing waits and nothing is heard."""
 import sys

@@ -1,6 +1,6 @@
 """A stand-in for the two speech engines, for the bench and the tests: it recognises no speech and says nothing a person could hear.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
     python loopback_engine.py tts   text on the standard input -> a 16 kHz, 16-bit, mono WAVE on the standard output
     python loopback_engine.py stt   a WAVE made by `tts` on the standard input -> the text on the standard output

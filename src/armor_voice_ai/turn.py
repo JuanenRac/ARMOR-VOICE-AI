@@ -1,6 +1,6 @@
 """One spoken turn: audio in, the answer (text and, when there is a speech engine, audio) out.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 The panel of the house (ARMOR-NODE-HMI) sends what the microphones heard to `POST /v1/turn` and plays what comes back. This module is the middle of that: the speech engine turns the audio into
 words (STT), the words are given to ARMOR-SERVER's own voice route - the one that decides, holds the two-turn confirmation and carries out what was accepted, in the audit trail -

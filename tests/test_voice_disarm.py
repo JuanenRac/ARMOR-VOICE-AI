@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """Disarming by voice from the wall panel, allowed only by the server's policy, and speech recognisers that split Japanese and Chinese into words. The speech engine is a
 stand-in program that writes a transcript; no microphone or recogniser is involved."""
 import unittest

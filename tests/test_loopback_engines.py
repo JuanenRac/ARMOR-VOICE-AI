@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The stand-in speech engines (tests/loopback_engine.py) and a whole spoken turn through them, in every language, without a model, a microphone or a speaker."""
 import base64
 import sys

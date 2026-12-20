@@ -1,6 +1,6 @@
 """Checks a trained wake word model before it is trusted: its name, its size and the shape of its network, read from the file with nothing but the standard library.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 A model for the wake word is trained by a person (docs/WAKE_TRAINING.md) and is a file that the service later loads, so it is looked at before it goes anywhere:
 

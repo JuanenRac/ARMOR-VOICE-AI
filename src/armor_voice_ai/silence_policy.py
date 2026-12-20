@@ -1,6 +1,6 @@
 """What it takes to silence the alarms by voice: nothing (the default), a spoken PIN, or a second confirming turn.
 
-Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 
 The installation chooses the strictness in ARMOR-SERVER (`voice.silence_confirmation`) and the server passes it on as `policy: {"silence_confirmation": "off" | "pin" | "double_turn"}`
 (a JSON field of `/v1/command`, the header `X-Armor-Policy` of `/v1/turn`). A policy that is missing means `off`, exactly as before. A policy that is there but cannot be read, or names

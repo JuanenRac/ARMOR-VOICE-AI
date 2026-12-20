@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """POST /v1/transcribe: a recording and a closed list of phrases in, the words the engine wrote out. Nothing is understood or asked of the server."""
 import base64
 import json

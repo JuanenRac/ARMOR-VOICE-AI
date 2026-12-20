@@ -1,3 +1,5 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
 """The edges of the voice gateway: the line protocol on standard input, the settings of the HTTP service, the link to the server (a stand-in on the loopback) and the engines' limits."""
 import contextlib
 import io
