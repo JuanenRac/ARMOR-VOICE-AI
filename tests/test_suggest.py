@@ -8,7 +8,7 @@ from unittest import mock
 from armor_voice_ai import suggest
 from armor_voice_ai.intent import ACTIONS, normalize_text, parse_intent
 from armor_voice_ai.phrases import LANGUAGES, PHRASES
-from armor_voice_ai.turn import CommandEngine, TurnService
+from armor_voice_ai.turn import CommandEngine, TurnError, TurnService
 
 SPEECH = b"\x01\x00" * 8_000
 
@@ -73,6 +73,13 @@ class SuggestFunctionTests(unittest.TestCase):
                         self.assertIsNotNone(parse_intent(got), (language, got))
                         self.assertNotIn(parse_intent(got), ACTIONS)
 
+    def test_two_different_queries_equally_close_are_not_guessed_between_but_two_that_mean_the_same_are(self):
+        different = {"status one": "status one", "status two": "status two"}
+        with mock.patch.object(suggest, "_candidates", return_value=different), mock.patch.object(suggest, "parse_intent", side_effect=lambda text: text):
+            self.assertIsNone(suggest.suggest("status xxo", "en", 0.5))
+        with mock.patch.object(suggest, "_candidates", return_value=different), mock.patch.object(suggest, "parse_intent", return_value="status"):
+            self.assertEqual(suggest.suggest("status xxo", "en", 0.5), "status two")
+
     def test_the_question_exists_in_the_eight_languages_and_names_the_phrase(self):
         self.assertEqual(set(suggest.ASK), set(LANGUAGES))
         for language, text in suggest.ASK.items():
@@ -117,6 +124,17 @@ class SuggestTurnTests(unittest.TestCase):
         service2.handle(SPEECH, "en", "panel")
         service2.handle(SPEECH, "en", "panel")   # the offer was used once
         self.assertEqual([text for text, _l, _c in self.server.asked].count("system status"), 1)
+
+    def test_an_offer_that_expired_is_forgotten_when_another_client_speaks_and_no_server_means_no_proof_is_taken(self):
+        service = self.service("sistem status")
+        service.handle(SPEECH, "en", "panel-1")
+        self.assertEqual(list(service._suggested), ["panel-1"])
+        self.clock[0] += suggest.DEFAULT_TTL_S + 1
+        self.assertIsNone(service._take_suggestion("panel-2"))
+        self.assertEqual(service._suggested, {})
+        with self.assertRaises(TurnError) as raised:
+            TurnService(None, None, None)._ask_checked("silence", "en")
+        self.assertEqual((raised.exception.status, raised.exception.code), (501, "server_not_configured"))
 
     def test_the_offer_belongs_to_the_client_that_heard_it(self):
         service = self.service("sistem status")
