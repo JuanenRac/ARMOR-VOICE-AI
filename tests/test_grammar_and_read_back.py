@@ -2,6 +2,7 @@
 # GPL-3.0-or-later - see LICENSE
 """The closed grammar for a recogniser, the read-back of what was heard before an order that does something, and the corpus of written transcripts.
 The speech engine is a stand-in program that writes a transcript; no microphone, no audio and no recogniser is involved."""
+import io
 import json
 import os
 import subprocess
@@ -87,6 +88,10 @@ class GrammarTests(unittest.TestCase):
             self.assertEqual(grammar.main(["--all", str(Path(folder) / "out")]), 0)
             for language in LANGUAGES:
                 self.assertEqual(json.loads((Path(folder) / "out" / f"grammar_{language}.json").read_text(encoding="utf-8")), grammar.grammar(language))
+        written = io.BytesIO()
+        with mock.patch.object(sys, "stdout", mock.Mock(buffer=written)):
+            self.assertEqual(grammar.main(["pt"]), 0)
+        self.assertEqual(json.loads(written.getvalue().decode("utf-8")), grammar.grammar("pt"))
         self.assertEqual(grammar.main(["xx"]), 2)
         self.assertEqual(grammar.main([]), 2)
 

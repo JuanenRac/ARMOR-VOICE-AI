@@ -6,6 +6,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from armor_voice_ai import wake_release as release
 from test_wake_models import model, names
@@ -42,6 +43,14 @@ class ReleaseWaysOutTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertFalse(marker.exists())
         self.assertFalse(any(name.endswith(".sig2") for name in names(out)))
+
+    def test_asking_for_a_signature_without_a_signer_stops_and_writes_nothing_signed(self):
+        out = self.dir / "out"
+        with mock.patch.object(release, "default_signer", return_value=None):
+            with self.assertRaises(SystemExit) as stop:
+                run_main("--models", str(self.models), "--version", "0.3.6", "--out", str(out), "--sign")
+        self.assertIn("--sign needs the signer", str(stop.exception))
+        self.assertFalse(out.exists())
 
     def test_a_words_file_that_cannot_be_read_is_a_message_and_not_a_trace(self):
         code, text, err = run_main("--models", str(self.models), "--version", "0.3.6", "--out", str(self.dir / "out"), "--words", str(self.dir / "no_such_words.json"))

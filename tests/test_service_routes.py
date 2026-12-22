@@ -2,6 +2,7 @@
 # GPL-3.0-or-later - see LICENSE
 """The routes of the HTTP service that the happy path does not reach: a header that is not a number, a body that is shorter than it promised, a service that is busy, the speech and wake
 routes with and without their engines, and the start-up checks of the settings (the check of the engines, a wrong PIN, a wake word that cannot start)."""
+import base64
 import contextlib
 import io
 import json
@@ -145,6 +146,21 @@ class EnginesTests(unittest.TestCase):
             busy = Running(self, engines())
         self.assertEqual(busy.post("/v1/turn", {"Content-Type": AUDIO}, b"\x00\x00" * 10), (503, {"error": "busy"}))
         self.assertEqual(busy.post("/v1/speak", {}, json.dumps({"text": "hi", "language": "en"}).encode()), (503, {"error": "busy"}))
+
+    def test_a_transcription_with_a_length_that_is_not_a_number_is_a_missing_length_and_a_busy_service_says_busy(self):
+        self.assertEqual(self.running.post("/v1/transcribe", {"Content-Type": AUDIO, "Content-Length": "abc"}), (411, {"error": "bad audio length"}))
+
+        class Full:
+            def acquire(self, blocking=False):
+                return False
+
+            def release(self):
+                raise AssertionError("nothing was taken")
+
+        with mock.patch.object(threading, "BoundedSemaphore", return_value=Full()):
+            busy = Running(self, engines())
+        grammar = base64.b64encode(b'["status"]').decode("ascii")
+        self.assertEqual(busy.post("/v1/transcribe", {"Content-Type": AUDIO, "X-Armor-Grammar": grammar}, b"\x00\x00" * 10), (503, {"error": "busy"}))
 
 
 class WakeRouteTests(unittest.TestCase):
