@@ -29,7 +29,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Modalità">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Lingue">
   <img src="https://img.shields.io/badge/Tests-338%20passing-2ea44f.svg" alt="Test">
-  <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Versione">
+  <img src="https://img.shields.io/badge/Version-0.4.3-0f6cbd.svg" alt="Versione">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturità">
 </p>
 
@@ -43,7 +43,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Versione | `0.4.2` |
+| Versione | `0.4.3` |
 | Maturità | Consolidato |
 | Ruolo | Gateway vocale e di intenti offline (famiglia: Core Services, genitore: ARMOR-SERVER) |
 | Tecnologia | Python 3.11+, solo libreria standard |
