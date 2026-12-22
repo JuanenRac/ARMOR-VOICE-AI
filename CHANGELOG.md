@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The README files in the eight languages state the current number of automated tests, 338.
 - Tests for branches that no test reached: the grammar tool writing one language, two equally close queries in the suggestion, an offer that expired while another client spoke, a silence asked with no server, signing a release without a signer, and a transcription with a length that is not a number or with the service busy.
 - The name and e-mail of the author are now in the file headers and at the start of the README.
 
