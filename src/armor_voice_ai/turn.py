@@ -524,7 +524,7 @@ class TurnService:
 
     def handle(self, pcm: bytes, language: str, client: str, policy: object = None, panel: str = "") -> dict[str, object]:
         """One spoken turn. `panel` is the id of the wall panel that spoke (from `X-Armor-Panel`); it is handed back to the server on the command so that what the panel asked is written down as that panel."""
-        token = CURRENT_PANEL.set(panel if PANEL_ID.match(panel or "") else "")
+        token = CURRENT_PANEL.set(panel if PANEL_ID.fullmatch(panel or "") else "")
         try:
             return self._handle(pcm, language, client, policy)
         finally:

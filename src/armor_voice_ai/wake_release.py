@@ -26,7 +26,7 @@ from pathlib import Path
 from .wake_model_check import check_folder
 from .wakeword import WakeWord, load_words, parse_words
 
-VERSION = re.compile(r"^\d+\.\d+\.\d+(\.\d+)?$")
+VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?")
 SIGNATURE = re.compile(r"^[0-9a-f]{128}$")
 COMPONENT = "voice-wake-models"
 
@@ -61,7 +61,7 @@ def sign_message(signer: list[str], message: str) -> str:
 
 def prepare(models: Path, version: str, out: Path, words: dict[str, WakeWord], signer: list[str] | None, sign: bool) -> list[Path]:
     """Checks the models, copies them to ``out`` with the manifest (and its signature when ``sign``) and returns the files to upload."""
-    if not VERSION.match(version):
+    if not VERSION.fullmatch(version):
         raise SystemExit(f"{version!r} is not a version of the family (0.3.6 or 0.8.0.1)")
     reports = check_folder(models, words, allow_missing=True)
     present = {language: report for language, report in reports.items() if report.sha256}

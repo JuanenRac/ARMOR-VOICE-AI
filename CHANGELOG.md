@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A panel id, a wake model file name or a release version that ended in a line break was taken as good, and a version could be written with the digits of other scripts:** the id of a wall panel (`X-Armor-Panel`), the file name of a model and the version of a release of the models must now match their form to the last character, and a version takes only the digits 0 to 9.
 ## [0.4.3] - Resident speech programs, spoken orders from a closed list and author headers
 
 ### Changed
@@ -12,6 +15,7 @@ All notable changes to this project are documented here.
 - The README files in the eight languages state the current number of automated tests, 338.
 - Tests for branches that no test reached: the grammar tool writing one language, two equally close queries in the suggestion, an offer that expired while another client spoke, a silence asked with no server, signing a release without a signer, and a transcription with a length that is not a number or with the service busy.
 - The name and e-mail of the author are now in the file headers and at the start of the README.
+- Tests for the exact form of the names that come from outside: the id of a wall panel (up to 64 characters, no leading sign, ASCII only), the file name of a wake model (2 to 61 characters before `.onnx`) and the version of a release of the models (three or four numbers), with their limits to the character.
 
 - **The service can write down an order out of a closed list:** `POST /v1/transcribe` takes a recording and the list of phrases the caller understands (header `X-Armor-Grammar`, base64 of a JSON array, at most 256 phrases) and answers `{"heard": "..."}` with what the speech engine wrote, using that list as its grammar. It understands nothing, asks nothing of the server, carries out nothing and keeps nothing; a request without a list is refused. ARMOR-SERVER uses it for the solar wall screen. Not tried with a real model.
 

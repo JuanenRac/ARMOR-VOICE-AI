@@ -144,7 +144,7 @@ def check_shape(model: bytes, report: Report) -> None:
 
 def check_bytes(content: bytes, file_name: str, expected_name: str | None) -> Report:
     report = Report(sha256=hashlib.sha256(content).hexdigest(), size=len(content))
-    if not MODEL_NAME.match(file_name):
+    if not MODEL_NAME.fullmatch(file_name):
         report.problems.append(f"the file name {file_name!r} must be lower case letters, digits and '_' ending in .onnx")
     if expected_name is not None and file_name != expected_name:
         report.problems.append(f"the file is called {file_name!r} but wake_words.json names {expected_name!r} for this language")
