@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The test count in the READMEs matches the tests that run now.
+
 ### Fixed
 
 - **A panel id, a wake model file name or a release version that ended in a line break was taken as good, and a version could be written with the digits of other scripts:** the id of a wall panel (`X-Armor-Panel`), the file name of a model and the version of a release of the models must now match their form to the last character, and a version takes only the digits 0 to 9.
