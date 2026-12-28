@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **What has been proven on real hardware:** the manifest says bench evidence; the spoken orders of the solar touch screen have worked on the bench.
 - The test count in the READMEs matches the tests that run now.
 
 ### Fixed
