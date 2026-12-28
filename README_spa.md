@@ -35,7 +35,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Comprobación de honestidad - qué funciona hoy:** Las reglas de intención, los ocho idiomas, la confirmación firmada ligada a quien habla, la política de silenciado, el servicio local, el punto de entrada de turnos y la auditoría son reales y están probados (351 pruebas), y el servidor consulta al servicio en el banco de pruebas de la CM5. **Ningún motor de reconocimiento ni de síntesis de voz forma parte de este repositorio**: `/v1/turn` ejecuta los comandos que tú configures para ello, y ninguno se ha probado todavía con un micrófono real; el panel táctil que debe llevar al asistente no ha funcionado en una placa.
+**Comprobación de honestidad - qué funciona hoy:** Las reglas de intención, los ocho idiomas, la confirmación firmada ligada a quien habla, la política de silenciado, el servicio local, el punto de entrada de turnos y la auditoría son reales y están probados (351 pruebas), y el servidor consulta al servicio en el banco de pruebas de la CM5. **Ningún motor de reconocimiento ni de síntesis de voz forma parte de este repositorio**: `/v1/turn` ejecuta las órdenes que configures para ellos. Las órdenes habladas de la pantalla táctil solar han funcionado en el banco; el panel táctil que debe llevar el asistente arranca, pero su voz no se ha probado.
 
 ---
 
@@ -51,7 +51,7 @@ GPL-3.0-or-later - see LICENSE
 | Comandos | 16 (11 que preguntan, 5 que actúan), 450 frases, 8 idiomas |
 | Escucha en | `127.0.0.1:18090` (solo bucle local), con token |
 | Funciona en | El banco de pruebas de la CM5 (como servicio) o cualquier ordenador |
-| En hardware real | Funciona como servicio en el banco de la CM5, consultado por el servidor; no se ha probado ningún micrófono ni motor de voz |
+| En hardware real | Corre como servicio en el banco de pruebas CM5, consultado por el servidor; las órdenes habladas de la pantalla táctil solar han funcionado allí |
 | Licencia | GPL-3.0-or-later |
 
 **Ir a:** [Resumen](#-resumen) · [Arquitectura](#-arquitectura) · [Funciones](#-funciones) · [Seguridad](#-seguridad-y-protección) · [Interfaces](#-interfaces) · [Configuración](#-configuración) · [Inicio rápido](#-inicio-rápido) · [Pruebas](#-pruebas) · [Problemas](#-resolución-de-problemas) · [Estructura](#-estructura-del-repositorio) · [Relacionados](#-proyectos-relacionados)
@@ -66,7 +66,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 |---|---|---|
 | Software | 🟡 | Las reglas de intención, el servicio local y el punto de entrada de turnos funcionan como servicio en el banco de la CM5, pero ningún motor de reconocimiento ni síntesis de voz forma parte del repositorio: ejecuta los comandos que configures para ello. |
 | Pruebas | 🟢 | Pasan 351 pruebas (`python -m unittest discover -s tests`): las reglas de intención, los ocho idiomas, la confirmación firmada ligada a quien habla, la política de silenciado, el servicio local, el punto de entrada de turnos y la auditoría. |
-| Hardware | 🔴 | No se ha probado ningún micrófono ni motor de voz, y el panel táctil que debe llevar al asistente no ha funcionado en una placa. |
+| Hardware | 🟠 | Las órdenes habladas de la pantalla táctil solar han funcionado en el banco; el panel táctil que debe llevar el asistente arranca, pero su voz no se ha probado. |
 | Seguridad | 🟠 | La confirmación está firmada y ligada a quien habla, y la auditoría se prueba en el equipo anfitrión; no ha habido revisión independiente. |
 | Integración | 🟠 | El servidor consulta al servicio en el banco de la CM5; el flujo de voz con el panel táctil no ha funcionado. |
 | Interfaz | 🟡 | Las rutas o los mensajes que ofrece están documentados y probados con un cliente; aún no los han usado todos los clientes |
@@ -450,7 +450,7 @@ ARMOR-VOICE-AI/
 **Límites conocidos hoy**
 
 * No incluye ningún motor de voz, y ninguno se ha probado con un micrófono real.
-* El panel táctil que debe llevar al asistente no ha funcionado en una placa; el detector de palabra de activación está aquí pero apagado por defecto y el panel aún no lo usa, así que es pulsar para hablar.
+* El panel táctil que debe llevar el asistente arranca, pero su voz no se ha probado; el detector de palabra de activación está aquí pero apagado por defecto y el panel todavía no lo llama, así que es pulsar para hablar.
 * El turno no dice *qué panel ni qué persona* habló: ARMOR-SERVER decide con el token que se le dio. Añadirlos a la petición es un cambio del contrato entre el servidor y el panel.
 * No hay revisión de seguridad independiente.
 
@@ -474,7 +474,7 @@ El README y los textos existen en inglés, español, francés, italiano, alemán
 * **[ARMOR-NODE-ELECTRICAL](https://github.com/JuanenRac/ARMOR-NODE-ELECTRICAL)** - Nodo eléctrico: medidores, el mensaje de las lecturas de la red y las reglas de maniobra
 * **[ARMOR-NODE-ALARM](https://github.com/JuanenRac/ARMOR-NODE-ALARM)** - Nodo y panel de alarma: zonas, armado, retardos, sirena y PIN, con el servidor o sin él
 * **[ARMOR-NODE-HMI](https://github.com/JuanenRac/ARMOR-NODE-HMI)** - Panel táctil: el estado del sistema en una pantalla de pared, armar y reconocer, y el hogar del asistente de voz
-* **[ARMOR-NODE-SOLAR-HMI](https://github.com/JuanenRac/ARMOR-NODE-SOLAR-HMI)** - Pantalla táctil solar: las baterías y los inversores tal como los conoce ARMOR-SERVER (funciona en su placa real; la actualización por red no se ha probado en ella)
+* **[ARMOR-NODE-SOLAR-HMI](https://github.com/JuanenRac/ARMOR-NODE-SOLAR-HMI)** - Pantalla táctil solar: las baterías y los inversores tal como los conoce ARMOR-SERVER (funciona en su placa real)
 * **[ARMOR-NETWORK](https://github.com/JuanenRac/ARMOR-NETWORK)** - La red local: sus dispositivos, internet y lo que cambia
 * **[ARMOR-SERVER](https://github.com/JuanenRac/ARMOR-SERVER)** - Coordinador central: telemetría, alarmas, dispositivos, lecturas solares y cámaras
 * **[ARMOR-STUDIO](https://github.com/JuanenRac/ARMOR-STUDIO)** - Consola web: cámaras, radar, alarmas, energía solar y el diseñador 2D/3D del emplazamiento
