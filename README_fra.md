@@ -153,6 +153,16 @@ sequenceDiagram
 * **Pourquoi les moteurs vocaux sont des programmes séparés.** Les modèles évoluent plus vite qu'une passerelle de sécurité ne devrait le faire. Ils sont exécutés sans shell, avec un environnement réduit et une limite de temps, et les secrets propres au service ne leur parviennent jamais.
 * **Pourquoi rien n'est conservé.** Le journal montre ce qui a été décidé sans conserver ce qui a été dit.
 
+## 🖼️ Captures d'écran
+
+Capturées sur un banc d'essai avec des données d'exemple fictives et sans installation réelle derrière.
+
+<p align="center">
+  <img src="images/screenshots/voice-gateway.png" alt="Des phrases en entrée, des décisions en sortie" width="100%">
+</p>
+
+<p align="center"><em>Des phrases saisies à travers la passerelle vocale : état, un ordre qui demande confirmation et une phrase inconnue.</em></p>
+
 ## ✨ Fonctionnalités
 
 ### Les seize commandes

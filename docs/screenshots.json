@@ -1,0 +1,27 @@
+{
+  "screens": [
+    {
+      "file": "voice-gateway.png",
+      "alt": {
+        "en": "Phrases in, decisions out",
+        "es": "Entran frases, salen decisiones",
+        "de": "Sätze rein, Entscheidungen raus",
+        "fr": "Des phrases en entrée, des décisions en sortie",
+        "it": "Frasi in entrata, decisioni in uscita",
+        "ja": "言葉を入力すると判定が返る",
+        "zh": "输入短语，输出决定",
+        "pt": "Entram frases, saem decisões"
+      },
+      "caption": {
+        "en": "Typed phrases through the voice gateway: status, a command that asks for confirmation and a phrase it does not know.",
+        "es": "Frases escritas a través de la pasarela de voz: estado, una orden que pide confirmación y una frase que no conoce.",
+        "de": "Getippte Sätze durch das Sprach-Gateway: Status, ein Befehl mit Rückfrage und ein unbekannter Satz.",
+        "fr": "Des phrases saisies à travers la passerelle vocale : état, un ordre qui demande confirmation et une phrase inconnue.",
+        "it": "Frasi digitate attraverso il gateway vocale: stato, un comando che chiede conferma e una frase sconosciuta.",
+        "ja": "音声ゲートウェイに入力した文：状態の確認、確認を求める命令、知らない文。",
+        "zh": "通过语音网关输入的短语：状态、需要确认的指令以及未知短语。",
+        "pt": "Frases escritas através da passarela de voz: estado, uma ordem que pede confirmação e uma frase que não conhece."
+      }
+    }
+  ]
+}
