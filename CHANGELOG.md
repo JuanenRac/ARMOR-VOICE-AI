@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Noise or a filler word no longer confirms an order:** in Spanish an empty entry in the list of yeses let a single dot or "oye" confirm disarming.
+- **A sentence that only begins with a yes confirms nothing:** the confirmation is a yes, alone or with polite words; anything else asks nothing of the server.
+
 - **Screenshots in the README:** pictures of this repository running on made-up sample data, with a caption in each of the eight languages.
 - **What has been proven on real hardware:** the manifest says bench evidence; the spoken orders of the solar touch screen have worked on the bench.
 - The test count in the READMEs matches the tests that run now.

@@ -68,7 +68,7 @@ MAX_TEXT_LENGTH = 200
 # spaces, so they have no filler: their phrases are listed with and without the polite ending.
 _FILLER = re.compile(
     r"\b(please|kindly|could you|can you|would you|hey|armor|"
-    r"por favor|oye|oiga|venga|bueno|vale|puedes|podrias|"
+    r"por favor|oye|oiga|venga|bueno|puedes|podrias|"
     r"bitte|kannst du|konntest du|"
     r"s il vous plait|s il te plait|svp|stp|"
     r"per favore|per piacere|ehi)\b"
@@ -109,6 +109,8 @@ def parse_intent(text: object) -> str | None:
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT_LENGTH:
         return None
     normalized = compact(normalize_text(text))
+    if normalized.startswith("vale "):   # "vale" is a yes on its own, so it is only dropped here, where it opens an order
+        normalized = normalized[len("vale "):]
     matches = {intent for intent, phrases in _PHRASES.items() if normalized in phrases}
     return next(iter(matches)) if len(matches) == 1 else None
 
