@@ -63,11 +63,37 @@ _NO_RAW = {"en": ("no", "cancel", "stop"), "es": ("no", "cancela", "cancelar"), 
 
 
 def _normalised(table: dict[str, tuple[str, ...]]) -> dict[str, tuple[str, ...]]:
-    return {language: tuple(normalize_text(word) for word in words) for language, words in table.items()}
+    # An entry that the normalisation empties would make any noise match it: it is left out.
+    return {language: tuple(entry for entry in (normalize_text(word) for word in words) if entry) for language, words in table.items()}
 
 
 YES = _normalised(_YES_RAW)
 NO = _normalised(_NO_RAW)
+#: What may follow a yes and leaves it a yes (besides another yes). "please" and "por favor" are gone already with the filler.
+_POLITE_RAW = {"en": ("thanks", "thank you", "please"), "es": ("gracias", "por favor"), "de": ("danke", "bitte"), "fr": ("merci",), "it": ("grazie",), "ja": ("お願いします", "です", "どうぞ", "します"),
+               "zh": ("的", "啊", "呀", "谢谢", "请"), "pt": ("obrigado", "obrigada", "por favor")}
+POLITE = {language: tuple(normalize_text(word) or word for word in words) for language, words in _POLITE_RAW.items()}
+
+
+def affirms(words: str, language: str) -> bool:
+    """Whether what was heard (already normalised) is a yes and nothing else: it starts with a yes of the language and all the rest is more yeses or polite words. A phrase that only
+    begins with a yes ("si alguien llama no abras", "yes no wait") confirms nothing."""
+    yes = YES.get(language, ())
+    tails = yes + POLITE.get(language, ())
+    cjk = language in ("ja", "zh")
+    if cjk:
+        words = compact(words)
+    rest = words
+    allowed = yes
+    while rest:
+        for entry in sorted(allowed, key=len, reverse=True):
+            if rest == entry or rest.startswith(entry if cjk else entry + " "):
+                rest = rest[len(entry):].lstrip()
+                break
+        else:
+            return False
+        allowed = tails
+    return bool(words)
 
 
 def says(words: str, entries: tuple[str, ...], language: str) -> bool:
@@ -559,7 +585,7 @@ class TurnService:
             if says(words, NO.get(language, ()), language):
                 self._forget_challenge(client)
                 return self._answer("" if waiting_mode in (PIN, CHALLENGE) else heard, CANCELLED[language], language)
-            if waiting_mode == DOUBLE_TURN and says(words, YES.get(language, ()), language):
+            if waiting_mode == DOUBLE_TURN and affirms(words, language):
                 return self._finish(heard, self._ask_checked(original, language), language, client, started, original)
             if waiting_mode == PIN:
                 digits = spoken_digits(words, language)
@@ -603,14 +629,14 @@ class TurnService:
         if offered is not None:
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
-            if says(words, YES.get(language, ()), language):
+            if affirms(words, language):
                 return self._finish(heard, self._ask(offered, language, None), language, client, started, offered, voice_disarm)
             # anything else is a new command: the offer is dropped
         held_order = self._take_spoken_wait(client)
         if held_order is not None:
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
-            if says(words, YES.get(language, ()), language):
+            if affirms(words, language):
                 if parse_intent(held_order) == SILENCE:   # the spoken yes is the confirmation: a silence is not asked a second time
                     return self._finish(heard, self._ask_checked(held_order, language), language, client, started, held_order, voice_disarm)
                 return self._finish(heard, self._ask(held_order, language, None), language, client, started, held_order, voice_disarm)
@@ -620,7 +646,7 @@ class TurnService:
             original, token = pending
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
-            if says(words, YES.get(language, ()), language):
+            if affirms(words, language):
                 return self._finish(heard, self._ask(original, language, token), language, client, started, original, voice_disarm)
             # anything else is a new command: the question that was waiting is dropped
         reads_back = (spoken_intent in SPOKEN_CONFIRMED and confirm_actions_enabled() and language in ASK_CONFIRM.get(spoken_intent, {})) or (spoken_intent == SILENCE and mode == OFF and language in ASK_SILENCE)
