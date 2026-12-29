@@ -153,6 +153,16 @@ sequenceDiagram
 * **Warum die Sprach-Engines eigene Programme sind.** Modelle ändern sich schneller, als ein Sicherheits-Gateway es sollte. Sie laufen ohne Shell, mit kurzer Umgebung und Zeitlimit, und die eigenen Geheimnisse des Dienstes erreichen sie nie.
 * **Warum nichts aufbewahrt wird.** Das Protokoll zeigt, was entschieden wurde, ohne zu speichern, was gesagt wurde.
 
+## 🖼️ Screenshots
+
+Aufgenommen auf einem Prüfstand mit erfundenen Beispieldaten und ohne eine echte Anlage dahinter.
+
+<p align="center">
+  <img src="images/screenshots/voice-gateway.png" alt="Sätze rein, Entscheidungen raus" width="100%">
+</p>
+
+<p align="center"><em>Getippte Sätze durch das Sprach-Gateway: Status, ein Befehl mit Rückfrage und ein unbekannter Satz.</em></p>
+
 ## ✨ Funktionen
 
 ### Die sechzehn Befehle

@@ -153,6 +153,16 @@ sequenceDiagram
 * **Porquê os motores de voz são programas separados.** Os modelos mudam mais depressa do que uma porta de ligação de segurança deve mudar. Executam-se sem shell, com um ambiente reduzido e um limite de tempo, e os segredos do próprio serviço nunca lhes chegam.
 * **Porquê não se guarda nada.** O registo mostra o que foi decidido sem guardar o que foi dito.
 
+## 🖼️ Capturas de ecrã
+
+Capturadas numa bancada de testes com dados de exemplo inventados e sem qualquer instalação real por trás.
+
+<p align="center">
+  <img src="images/screenshots/voice-gateway.png" alt="Entram frases, saem decisões" width="100%">
+</p>
+
+<p align="center"><em>Frases escritas através da passarela de voz: estado, uma ordem que pede confirmação e uma frase que não conhece.</em></p>
+
 ## ✨ Funcionalidades
 
 ### Os dezasseis comandos

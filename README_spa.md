@@ -153,6 +153,16 @@ sequenceDiagram
 * **Por qué los motores de voz son programas aparte.** Los modelos cambian más deprisa de lo que debe cambiar una pasarela de seguridad. Se ejecutan sin shell, con un entorno corto y un límite de tiempo, y los secretos del propio servicio nunca les llegan.
 * **Por qué no se guarda nada.** El registro muestra qué se decidió sin guardar qué se dijo.
 
+## 🖼️ Capturas de pantalla
+
+Capturadas en un banco de pruebas con datos de ejemplo inventados y sin ninguna instalación real detrás.
+
+<p align="center">
+  <img src="images/screenshots/voice-gateway.png" alt="Entran frases, salen decisiones" width="100%">
+</p>
+
+<p align="center"><em>Frases escritas a través de la pasarela de voz: estado, una orden que pide confirmación y una frase que no conoce.</em></p>
+
 ## ✨ Funciones
 
 ### Los dieciséis comandos

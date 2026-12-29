@@ -153,6 +153,16 @@ sequenceDiagram
 * **Why the speech engines are separate programs.** Models change faster than a security gateway should. They are run without a shell, with a short environment and a time limit, and the service's own secrets never reach them.
 * **Why nothing is kept.** The log shows what was decided without keeping what was said.
 
+## 🖼️ Screenshots
+
+Captured on a test bench with made-up sample data and no real installation behind them.
+
+<p align="center">
+  <img src="images/screenshots/voice-gateway.png" alt="Phrases in, decisions out" width="100%">
+</p>
+
+<p align="center"><em>Typed phrases through the voice gateway: status, a command that asks for confirmation and a phrase it does not know.</em></p>
+
 ## ✨ Features
 
 ### The sixteen commands

@@ -153,6 +153,16 @@ sequenceDiagram
 * **Perché i motori vocali sono programmi separati.** I modelli cambiano più in fretta di quanto dovrebbe fare un gateway di sicurezza. Vengono eseguiti senza shell, con un ambiente ridotto e un limite di tempo, e i segreti del servizio non li raggiungono mai.
 * **Perché non si conserva nulla.** Il registro mostra cosa è stato deciso senza conservare cosa è stato detto.
 
+## 🖼️ Schermate
+
+Catturate su un banco di prova con dati di esempio inventati e senza alcuna installazione reale dietro.
+
+<p align="center">
+  <img src="images/screenshots/voice-gateway.png" alt="Frasi in entrata, decisioni in uscita" width="100%">
+</p>
+
+<p align="center"><em>Frasi digitate attraverso il gateway vocale: stato, un comando che chiede conferma e una frase sconosciuta.</em></p>
+
 ## ✨ Funzionalità
 
 ### I sedici comandi
