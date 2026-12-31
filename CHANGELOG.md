@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The test counts and figures of the README match what runs now.
+
 ## [0.4.4] - Stricter spoken confirmation and line-break checks
 
 ### Fixed
