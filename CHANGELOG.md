@@ -4,18 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.4] - Stricter spoken confirmation and line-break checks
+
 ### Fixed
 
 - **Noise or a filler word no longer confirms an order:** in Spanish an empty entry in the list of yeses let a single dot or "oye" confirm disarming.
 - **A sentence that only begins with a yes confirms nothing:** the confirmation is a yes, alone or with polite words; anything else asks nothing of the server.
-
 - **Screenshots in the README:** pictures of this repository running on made-up sample data, with a caption in each of the eight languages.
 - **What has been proven on real hardware:** the manifest says bench evidence; the spoken orders of the solar touch screen have worked on the bench.
 - The test count in the READMEs matches the tests that run now.
-
-### Fixed
-
 - **A panel id, a wake model file name or a release version that ended in a line break was taken as good, and a version could be written with the digits of other scripts:** the id of a wall panel (`X-Armor-Panel`), the file name of a model and the version of a release of the models must now match their form to the last character, and a version takes only the digits 0 to 9.
+
 ## [0.4.3] - Resident speech programs, spoken orders from a closed list and author headers
 
 ### Changed
