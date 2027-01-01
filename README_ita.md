@@ -28,14 +28,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Linguaggio">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Modalità">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Lingue">
-  <img src="https://img.shields.io/badge/Tests-355%20passing-2ea44f.svg" alt="Test">
+  <img src="https://img.shields.io/badge/Tests-370%20passing-2ea44f.svg" alt="Test">
   <img src="https://img.shields.io/badge/Version-0.4.4-0f6cbd.svg" alt="Versione">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturità">
 </p>
 
 ---
 
-**Controllo di onestà - cosa funziona oggi:** Le regole degli intenti, le otto lingue, la conferma firmata legata a chi parla, la politica di silenziamento, il servizio locale, l'endpoint dei turni e l'audit sono reali e testati (355 test), e il server interroga il servizio sul banco di prova CM5. **Nessun motore di riconoscimento o sintesi vocale fa parte di questo repository**: `/v1/turn` esegue i comandi che configuri per loro. Gli ordini vocali dello schermo touch solare hanno funzionato sul banco; il pannello touch destinato a ospitare l'assistente si avvia, ma la sua voce non è stata provata.
+**Controllo di onestà - cosa funziona oggi:** Le regole degli intenti, le otto lingue, la conferma firmata legata a chi parla, la politica di silenziamento, il servizio locale, l'endpoint dei turni e l'audit sono reali e testati (370 test), e il server interroga il servizio sul banco di prova CM5. **Nessun motore di riconoscimento o sintesi vocale fa parte di questo repository**: `/v1/turn` esegue i comandi che configuri per loro. Gli ordini vocali dello schermo touch solare hanno funzionato sul banco; il pannello touch destinato a ospitare l'assistente si avvia, ma la sua voce non è stata provata.
 
 ---
 
@@ -47,7 +47,7 @@ GPL-3.0-or-later - see LICENSE
 | Maturità | Consolidato |
 | Ruolo | Gateway vocale e di intenti offline (famiglia: Core Services, genitore: ARMOR-SERVER) |
 | Tecnologia | Python 3.11+, solo libreria standard |
-| Test | 355 (`python -m unittest discover -s tests`) |
+| Test | 370 (`python -m unittest discover -s tests`) |
 | Comandi | 16 (11 che interrogano, 5 che agiscono), 450 frasi, 8 lingue |
 | In ascolto su | `127.0.0.1:18090` (solo loopback), con un token |
 | Gira su | Il banco di prova CM5 (come servizio) o qualsiasi computer |
@@ -65,7 +65,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 | Area | Stato | Cosa significa qui |
 |---|---|---|
 | Software | 🟡 | Le regole degli intenti, il servizio locale e l'endpoint dei turni girano come servizio sul banco di prova CM5, ma nessun motore di riconoscimento o di sintesi vocale fa parte del repository: esegue i comandi che configuri per questo. |
-| Test | 🟢 | Superano 355 test (`python -m unittest discover -s tests`): le regole degli intenti, le otto lingue, la conferma firmata legata a chi parla, la politica di silenziamento, il servizio locale, l'endpoint dei turni e l'audit. |
+| Test | 🟢 | Superano 370 test (`python -m unittest discover -s tests`): le regole degli intenti, le otto lingue, la conferma firmata legata a chi parla, la politica di silenziamento, il servizio locale, l'endpoint dei turni e l'audit. |
 | Hardware | 🟠 | Gli ordini vocali dello schermo touch solare hanno funzionato sul banco; il pannello touch destinato a ospitare l'assistente si avvia, ma la sua voce non è stata provata. |
 | Sicurezza | 🟠 | La conferma è firmata e legata a chi parla, e l'audit è provato sull'host; non c'è stata una revisione indipendente. |
 | Integrazione | 🟠 | Il server interroga il servizio sul banco di prova CM5; il flusso vocale con il pannello touch non ha girato. |
@@ -180,9 +180,9 @@ Catturate su un banco di prova con dati di esempio inventati e senza alcuna inst
 | `network` | interroga | Lo stato della rete | no |
 | `time` | interroga | L'ora | no |
 | `help` | interroga | Cosa si può dire | no |
-| `silence` | agisce | Silenziare (riconoscere) gli allarmi | solo se la politica del server lo richiede (vedi sotto) |
-| `lights_on` | agisce | Accendere le luci | no |
-| `lights_off` | agisce | Spegnere le luci | no |
+| `silence` | agisce | Silenziare (riconoscere) gli allarmi | sì, o ciò che richiede la politica del server (vedi sotto) |
+| `lights_on` | agisce | Accendere le luci | sì |
+| `lights_off` | agisce | Spegnere le luci | sì |
 | `arm` | agisce | Inserire il perimetro | **sì** |
 | `disarm` | agisce | Disinserire il perimetro | **sì** |
 
@@ -343,7 +343,7 @@ Il servizio non scrive mai ciò che è stato detto in un log, qualunque siano le
 $env:PYTHONPATH = "src"
 
 # 1. i test
-python -m unittest discover -s tests                      # 355 test
+python -m unittest discover -s tests                      # 370 test
 
 # 2. il gateway, un oggetto JSON per riga
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -410,7 +410,7 @@ GitHub Actions esegue la base A.R.M.O.R. a ogni push e pull request: la validazi
 | 501 `server_not_configured` | Nessun indirizzo o token del server | Imposta `ARMOR_VOICE_SERVER_URL` e `ARMOR_VOICE_SERVER_TOKEN` |
 | 502 `engine_failed` | Il motore ha fallito, è scaduto o ha risposto troppo (o un WAV di sintesi vocale che non è mono a 16 bit e 16 kHz) | Eseguilo a mano con lo stesso input |
 | 504 `turn_too_slow` | Il motore vocale ha impiegato più di nove secondi | Usa un modello più veloce; non è stato eseguito nulla |
-| «Per disinserire serve il tuo PIN» | Il disinserimento non avviene mai a voce dal pannello | Usa lo schermo |
+| «Per disinserire serve il tuo PIN» | Il server chiede un PIN per disinserire (`voice.disarm_pin_required` attiva, o `alarm.disarm_pin` su `always`) | Usa lo schermo |
 | Un «sì» pronunciato non fa nulla | La domanda non era stata ricordata (ci ha messo più di 12 s a essere posta, sono passati più di 30 s, o ha risposto un altro pannello) | Ripeti il comando |
 
 ## 📂 Struttura del repository
@@ -439,7 +439,7 @@ ARMOR-VOICE-AI/
 │   ├── wake_release.py            prepara i modelli di attivazione per una release: manifesto e firma
 │   └── wyoming.py                 gestore Wyoming per Assist di Home Assistant: solo interrogazioni, disattivato di default
 ├── tests/                         comandi, lingue, silenzio, servizio, attivazione
-├── docs/                          INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md
+├── docs/                          SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md
 ├── tools/                         i controlli CI e gli strumenti condivisi
 ├── images/                        banner, icona e immagini del README
 ├── .github/                       workflow CI, avviso alla dashboard, modelli per issue e pull request

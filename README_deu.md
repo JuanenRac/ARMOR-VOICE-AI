@@ -28,14 +28,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Sprache">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Modus">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Sprachen">
-  <img src="https://img.shields.io/badge/Tests-355%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-370%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Reifegrad">
 </p>
 
 ---
 
-**Ehrlichkeitsprüfung - was heute läuft:** Die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit sind real und getestet (355 Tests), und der Server fragt den Dienst auf dem CM5-Prüfstand ab. **Keine Spracherkennungs- oder Sprachsynthese-Engine gehört zu diesem Repository**: `/v1/turn` führt die Befehle aus, die du dafür einrichtest. Die Sprachbefehle des Solar-Touchscreens haben auf dem Prüfstand funktioniert; das Touchpanel, das den Assistenten tragen soll, startet, seine Sprache wurde aber nicht erprobt.
+**Ehrlichkeitsprüfung - was heute läuft:** Die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit sind real und getestet (370 Tests), und der Server fragt den Dienst auf dem CM5-Prüfstand ab. **Keine Spracherkennungs- oder Sprachsynthese-Engine gehört zu diesem Repository**: `/v1/turn` führt die Befehle aus, die du dafür einrichtest. Die Sprachbefehle des Solar-Touchscreens haben auf dem Prüfstand funktioniert; das Touchpanel, das den Assistenten tragen soll, startet, seine Sprache wurde aber nicht erprobt.
 
 ---
 
@@ -47,7 +47,7 @@ GPL-3.0-or-later - see LICENSE
 | Reifegrad | Etabliert |
 | Rolle | Offline-Sprach- und Absichts-Gateway (Familie: Core Services, übergeordnet: ARMOR-SERVER) |
 | Technik | Python 3.11+, nur Standardbibliothek |
-| Tests | 355 (`python -m unittest discover -s tests`) |
+| Tests | 370 (`python -m unittest discover -s tests`) |
 | Befehle | 16 (11 fragen ab, 5 handeln), 450 Sätze, 8 Sprachen |
 | Lauscht auf | `127.0.0.1:18090` (nur Loopback), mit Token |
 | Läuft auf | Dem CM5-Prüfstand (als Dienst) oder jedem Computer |
@@ -65,7 +65,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
 | Software | 🟡 | Die Absichtsregeln, der lokale Dienst und der Turn-Endpunkt laufen als Dienst auf dem CM5-Prüfstand, aber keine Spracherkennungs- oder Sprachsynthese-Engine ist Teil des Repositorys: Es führt die Befehle aus, die du dafür konfigurierst. |
-| Tests | 🟢 | 355 Tests bestehen (`python -m unittest discover -s tests`): die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit. |
+| Tests | 🟢 | 370 Tests bestehen (`python -m unittest discover -s tests`): die Absichtsregeln, die acht Sprachen, die signierte, an ihren Sprecher gebundene Bestätigung, die Stummschaltungsrichtlinie, der lokale Dienst, der Turn-Endpunkt und das Audit. |
 | Hardware | 🟠 | Die Sprachbefehle des Solar-Touchscreens haben auf dem Prüfstand funktioniert; das Touchpanel, das den Assistenten tragen soll, startet, seine Sprache wurde aber nicht erprobt. |
 | Sicherheit | 🟠 | Die Bestätigung ist signiert und an ihren Sprecher gebunden, und das Audit ist auf dem Host getestet; es gab keine unabhängige Prüfung. |
 | Integration | 🟠 | Der Server fragt den Dienst auf dem CM5-Prüfstand ab; der Sprachablauf mit dem Touch-Panel lief nicht. |
@@ -180,9 +180,9 @@ Aufgenommen auf einem Prüfstand mit erfundenen Beispieldaten und ohne eine echt
 | `network` | fragt ab | Der Zustand des Netzwerks | nein |
 | `time` | fragt ab | Die Uhrzeit | nein |
 | `help` | fragt ab | Was gesagt werden kann | nein |
-| `silence` | handelt | Die Alarme stummschalten (quittieren) | nur wenn die Richtlinie des Servers es verlangt (siehe unten) |
-| `lights_on` | handelt | Das Licht einschalten | nein |
-| `lights_off` | handelt | Das Licht ausschalten | nein |
+| `silence` | handelt | Die Alarme stummschalten (quittieren) | ja, oder was die Richtlinie des Servers verlangt (siehe unten) |
+| `lights_on` | handelt | Das Licht einschalten | ja |
+| `lights_off` | handelt | Das Licht ausschalten | ja |
 | `arm` | handelt | Den Perimeter scharf schalten | **ja** |
 | `disarm` | handelt | Den Perimeter unscharf schalten | **ja** |
 
@@ -343,7 +343,7 @@ Der Dienst schreibt das Gesagte nie in ein Protokoll, egal welche Einstellungen 
 $env:PYTHONPATH = "src"
 
 # 1. die Tests
-python -m unittest discover -s tests                      # 355 Tests
+python -m unittest discover -s tests                      # 370 Tests
 
 # 2. das Gateway, ein JSON-Objekt pro Zeile
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -410,7 +410,7 @@ Es ist reines Python: Es gibt nichts zu kompilieren. Die Version steht in `pypro
 | 501 `server_not_configured` | Keine Serveradresse oder kein Server-Token | Setze `ARMOR_VOICE_SERVER_URL` und `ARMOR_VOICE_SERVER_TOKEN` |
 | 502 `engine_failed` | Die Engine ist ausgefallen, hat das Zeitlimit überschritten oder zu viel geantwortet (oder eine TTS-WAV, die nicht 16 kHz 16-Bit-Mono ist) | Führe sie von Hand mit derselben Eingabe aus |
 | 504 `turn_too_slow` | Die Sprach-Engine brauchte mehr als neun Sekunden | Verwende ein schnelleres Modell; nichts wurde ausgeführt |
-| „Zum Unscharfschalten brauchst du deine PIN“ | Unscharfschalten geschieht nie per Sprache vom Panel aus | Nutze den Bildschirm |
+| „Zum Unscharfschalten brauchst du deine PIN“ | Der Server verlangt zum Unscharfschalten eine PIN (`voice.disarm_pin_required` an, oder `alarm.disarm_pin` auf `always`) | Nutze den Bildschirm |
 | Ein gesprochenes „Ja“ bewirkt nichts | Die Frage wurde nicht gemerkt (sie brauchte über 12 s, es vergingen mehr als 30 s, oder ein anderes Panel antwortete) | Sage den Befehl erneut |
 
 ## 📂 Struktur des Repositorys
@@ -439,7 +439,7 @@ ARMOR-VOICE-AI/
 │   ├── wake_release.py            bereitet die Weckwort-Modelle für ein Release vor: Manifest und Signatur
 │   └── wyoming.py                 Wyoming-Handler für Home Assistant Assist: nur Abfragen, standardmäßig aus
 ├── tests/                         Befehle, Sprachen, Stille, Dienst, Weckwort
-├── docs/                          INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md
+├── docs/                          SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md
 ├── tools/                         die gemeinsamen CI-Prüfungen und Werkzeuge
 ├── images/                        Banner, Symbol und die Bilder des READMEs
 ├── .github/                       CI-Workflow, Dashboard-Hinweis, Vorlagen für Issues und Pull Requests

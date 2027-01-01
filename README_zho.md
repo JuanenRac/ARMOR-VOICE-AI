@@ -28,14 +28,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Language">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-355%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-370%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**诚实性检查 - 今天真正能运行的部分：** 意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计都是真实的，并有测试覆盖（355 项测试），服务器在 CM5 测试台上会向该服务发起查询。****本仓库不包含任何语音识别或语音合成引擎**：`/v1/turn` 运行你为它们配置的命令。太阳能触摸屏的语音指令已在台架上运行正常；计划承载助手的触摸面板可以启动，但其语音尚未试过。
+**诚实性检查 - 今天真正能运行的部分：** 意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计都是真实的，并有测试覆盖（370 项测试），服务器在 CM5 测试台上会向该服务发起查询。****本仓库不包含任何语音识别或语音合成引擎**：`/v1/turn` 运行你为它们配置的命令。太阳能触摸屏的语音指令已在台架上运行正常；计划承载助手的触摸面板可以启动，但其语音尚未试过。
 
 ---
 
@@ -47,7 +47,7 @@ GPL-3.0-or-later - see LICENSE
 | 成熟度 | 成熟 |
 | 角色 | 离线语音与意图网关（系列：Core Services，上级：ARMOR-SERVER） |
 | 技术栈 | Python 3.11+，仅使用标准库 |
-| 测试 | 355 (`python -m unittest discover -s tests`) |
+| 测试 | 370 (`python -m unittest discover -s tests`) |
 | 命令 | 16 个（11 个查询类，5 个执行类），450 个短语，8 种语言 |
 | 监听地址 | `127.0.0.1:18090`（仅限本机回环），需要令牌 |
 | 运行位置 | CM5 测试台（作为服务）或任意计算机 |
@@ -65,7 +65,7 @@ GPL-3.0-or-later - see LICENSE
 | 领域 | 状态 | 在这里的含义 |
 |---|---|---|
 | 软件 | 🟡 | 意图规则、本地服务和轮次接口在 CM5 测试台上作为服务运行，但本仓库不包含任何语音识别或语音合成引擎：它运行的是你为此配置的命令。 |
-| 测试 | 🟢 | 355 项测试通过（`python -m unittest discover -s tests`）：意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计。 |
+| 测试 | 🟢 | 370 项测试通过（`python -m unittest discover -s tests`）：意图规则、八种语言、与说话人绑定的签名确认、静音策略、本地服务、轮次接口和审计。 |
 | 硬件 | 🟠 | 太阳能触摸屏的语音指令已在台架上运行正常；计划承载助手的触摸面板可以启动，但其语音尚未试过。 |
 | 安全 | 🟠 | 确认经过签名并与说话人绑定，审计已在主机上测试；没有经过独立审查。 |
 | 集成 | 🟠 | 服务器在 CM5 测试台上查询该服务；与触摸面板配合的语音流程尚未运行。 |
@@ -180,9 +180,9 @@ sequenceDiagram
 | `network` | 查询 | 网络状态 | 否 |
 | `time` | 查询 | 时间 | 否 |
 | `help` | 查询 | 可以说什么 | 否 |
-| `silence` | 执行 | 静音（确认）报警 | 仅当服务器策略要求时（见下文） |
-| `lights_on` | 执行 | 开灯 | 否 |
-| `lights_off` | 执行 | 关灯 | 否 |
+| `silence` | 执行 | 静音（确认）报警 | 是，或按服务器策略的要求（见下文） |
+| `lights_on` | 执行 | 开灯 | 是 |
+| `lights_off` | 执行 | 关灯 | 是 |
 | `arm` | 执行 | 对周界布防 | **是** |
 | `disarm` | 执行 | 对周界撤防 | **是** |
 
@@ -343,7 +343,7 @@ PIN（4 到 12 位数字，`ARMOR_VOICE_SILENCE_PIN`）以恒定时间比较，�
 $env:PYTHONPATH = "src"
 
 # 1. 测试
-python -m unittest discover -s tests                      # 355 项测试
+python -m unittest discover -s tests                      # 370 项测试
 
 # 2. 网关，每行一个 JSON 对象
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -439,7 +439,7 @@ ARMOR-VOICE-AI/
 │   ├── wake_release.py            为发布准备唤醒词模型：清单与签名
 │   └── wyoming.py                 Home Assistant Assist 的 Wyoming 处理器：仅查询，默认关闭
 ├── tests/                         命令、语言、静音、服务、唤醒词
-├── docs/                          INFERENCE_BOUNDARY.md、SERVICE.md, DAILY_SUMMARY.md
+├── docs/                          SAFETY.md、SERVICE.md、SILENCE_POLICY.md、WAKE_TRAINING.md
 ├── tools/                         共用的 CI 检查和工具
 ├── images/                        横幅图、图标和 README 的图片
 ├── .github/                       CI 工作流、仪表板通知、议题和 pull request 模板

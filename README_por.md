@@ -28,14 +28,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Language">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-355%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-370%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** As regras de intenção, os oito idiomas, a confirmação assinada ligada a quem fala, a política de silenciamento, o serviço local, o ponto de entrada de turnos e a auditoria são reais e estão testados (355 testes), e o servidor consulta o serviço na bancada de testes do CM5. **Nenhum motor de reconhecimento ou de síntese de voz faz parte deste repositório**: `/v1/turn` executa os comandos que configurar para eles. As ordens faladas do ecrã tátil solar funcionaram na bancada; o painel tátil que deverá levar o assistente arranca, mas a sua voz não foi experimentada.
+**Verificação de honestidade - o que funciona hoje:** As regras de intenção, os oito idiomas, a confirmação assinada ligada a quem fala, a política de silenciamento, o serviço local, o ponto de entrada de turnos e a auditoria são reais e estão testados (370 testes), e o servidor consulta o serviço na bancada de testes do CM5. **Nenhum motor de reconhecimento ou de síntese de voz faz parte deste repositório**: `/v1/turn` executa os comandos que configurar para eles. As ordens faladas do ecrã tátil solar funcionaram na bancada; o painel tátil que deverá levar o assistente arranca, mas a sua voz não foi experimentada.
 
 ---
 
@@ -47,7 +47,7 @@ GPL-3.0-or-later - see LICENSE
 | Maturidade | Estabelecido |
 | Função | Porta de ligação de voz e intenções offline (família: Core Services, pai: ARMOR-SERVER) |
 | Tecnologia | Python 3.11+, apenas biblioteca padrão |
-| Testes | 355 (`python -m unittest discover -s tests`) |
+| Testes | 370 (`python -m unittest discover -s tests`) |
 | Comandos | 16 (11 que consultam, 5 que atuam), 450 frases, 8 idiomas |
 | Escuta em | `127.0.0.1:18090` (apenas loopback), com token |
 | Funciona em | A bancada de testes do CM5 (como serviço) ou em qualquer computador |
@@ -65,7 +65,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 | Área | Estado | O que significa aqui |
 |---|---|---|
 | Software | 🟡 | As regras de intenção, o serviço local e o ponto de entrada de turnos funcionam como serviço na bancada de testes do CM5, mas nenhum motor de reconhecimento ou de síntese de voz faz parte do repositório: executa os comandos que configurar para isso. |
-| Testes | 🟢 | Passam 355 testes (`python -m unittest discover -s tests`): as regras de intenção, os oito idiomas, a confirmação assinada ligada a quem fala, a política de silenciamento, o serviço local, o ponto de entrada de turnos e a auditoria. |
+| Testes | 🟢 | Passam 370 testes (`python -m unittest discover -s tests`): as regras de intenção, os oito idiomas, a confirmação assinada ligada a quem fala, a política de silenciamento, o serviço local, o ponto de entrada de turnos e a auditoria. |
 | Hardware | 🟠 | As ordens faladas do ecrã tátil solar funcionaram na bancada; o painel tátil que deverá levar o assistente arranca, mas a sua voz não foi experimentada. |
 | Segurança | 🟠 | A confirmação é assinada e ligada a quem fala, e a auditoria é testada no equipamento anfitrião; não houve revisão independente. |
 | Integração | 🟠 | O servidor consulta o serviço na bancada de testes do CM5; o fluxo de voz com o painel tátil não funcionou. |
@@ -180,9 +180,9 @@ Capturadas numa bancada de testes com dados de exemplo inventados e sem qualquer
 | `network` | consulta | O estado da rede | não |
 | `time` | consulta | A hora | não |
 | `help` | consulta | O que se pode dizer | não |
-| `silence` | atua | Silenciar (reconhecer) os alarmes | só se a política do servidor o pedir (ver abaixo) |
-| `lights_on` | atua | Ligar as luzes | não |
-| `lights_off` | atua | Desligar as luzes | não |
+| `silence` | atua | Silenciar (reconhecer) os alarmes | sim, ou o que a política do servidor pedir (ver abaixo) |
+| `lights_on` | atua | Ligar as luzes | sim |
+| `lights_off` | atua | Desligar as luzes | sim |
 | `arm` | atua | Armar o perímetro | **sim** |
 | `disarm` | atua | Desarmar o perímetro | **sim** |
 
@@ -343,7 +343,7 @@ O serviço nunca escreve o que foi dito num registo, sejam quais forem as defini
 $env:PYTHONPATH = "src"
 
 # 1. os testes
-python -m unittest discover -s tests                      # 355 testes
+python -m unittest discover -s tests                      # 370 testes
 
 # 2. a porta de ligação, um objeto JSON por linha
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -439,7 +439,7 @@ ARMOR-VOICE-AI/
 │   ├── wake_release.py            prepara os modelos de ativação para uma versão: manifesto e assinatura
 │   └── wyoming.py                 gestor Wyoming para o Assist do Home Assistant: só consultas, desativado por omissão
 ├── tests/                         comandos, idiomas, silêncio, serviço, ativação
-├── docs/                          INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md
+├── docs/                          SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md
 ├── tools/                         as verificações de CI e as ferramentas partilhadas
 ├── images/                        faixa, ícone e as imagens do README
 ├── .github/                       fluxo de CI, aviso ao painel, modelos de issues e pull requests

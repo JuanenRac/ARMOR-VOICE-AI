@@ -28,14 +28,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Language">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-355%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-370%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what runs today:** The intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit are real and tested (355 tests), and the server asks the service on the CM5 test bench. **No speech recognition or synthesis engine is part of this repository**: `/v1/turn` runs the commands you configure for them. The spoken orders of the solar touch screen have worked on the bench; the touch panel that is meant to carry the assistant boots, but its voice has not been tried.
+**Honesty check - what runs today:** The intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit are real and tested (370 tests), and the server asks the service on the CM5 test bench. **No speech recognition or synthesis engine is part of this repository**: `/v1/turn` runs the commands you configure for them. The spoken orders of the solar touch screen have worked on the bench; the touch panel that is meant to carry the assistant boots, but its voice has not been tried.
 
 ---
 
@@ -47,7 +47,7 @@ GPL-3.0-or-later - see LICENSE
 | Maturity | Established |
 | Role | Offline speech and intent gateway (family: Core Services, parent: ARMOR-SERVER) |
 | Stack | Python 3.11+, standard library only |
-| Tests | 355 (`python -m unittest discover -s tests`) |
+| Tests | 370 (`python -m unittest discover -s tests`) |
 | Commands | 16 (11 that ask, 5 that act), 450 phrases, 8 languages |
 | Listens on | `127.0.0.1:18090` (loopback only), with a token |
 | Runs on | The CM5 test bench (as a service) or any computer |
@@ -65,7 +65,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Area | State | What it means here |
 |---|---|---|
 | Software | 🟡 | The intent rules, the local service and the turn endpoint run as a service on the CM5 test bench, but no speech recognition or synthesis engine is part of the repository: it runs the commands you configure for them. |
-| Tests | 🟢 | 355 tests pass (`python -m unittest discover -s tests`): the intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit. |
+| Tests | 🟢 | 370 tests pass (`python -m unittest discover -s tests`): the intent rules, the eight languages, the signed confirmation tied to its speaker, the silence policy, the local service, the turn endpoint and the audit. |
 | Hardware | 🟠 | The spoken orders of the solar touch screen have worked on the bench; the touch panel that is meant to carry the assistant boots, but its voice has not been tried. |
 | Security | 🟠 | The confirmation is signed and tied to its speaker, and the audit is tested on the host; there has been no independent review. |
 | Integration | 🟠 | The server asks the service on the CM5 test bench; the voice flow with the touch panel has not run. |
@@ -180,9 +180,9 @@ Captured on a test bench with made-up sample data and no real installation behin
 | `network` | asks | The state of the network | no |
 | `time` | asks | The time | no |
 | `help` | asks | What can be said | no |
-| `silence` | acts | Silence (acknowledge) the alarms | only if the server's policy asks (see below) |
-| `lights_on` | acts | Turn the lights on | no |
-| `lights_off` | acts | Turn the lights off | no |
+| `silence` | acts | Silence (acknowledge) the alarms | yes, or what the server's policy asks (see below) |
+| `lights_on` | acts | Turn the lights on | yes |
+| `lights_off` | acts | Turn the lights off | yes |
 | `arm` | acts | Arm the perimeter | **yes** |
 | `disarm` | acts | Disarm the perimeter | **yes** |
 
@@ -343,7 +343,7 @@ The service never writes what was said to a log, whatever the settings.
 $env:PYTHONPATH = "src"
 
 # 1. the tests
-python -m unittest discover -s tests                      # 355 tests
+python -m unittest discover -s tests                      # 370 tests
 
 # 2. the gateway, one JSON object per line
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -439,7 +439,7 @@ ARMOR-VOICE-AI/
 │   ├── wake_release.py            prepares the wake word models for a release: manifest and signature
 │   └── wyoming.py                 Wyoming handler for Home Assistant Assist: queries only, off by default
 ├── tests/                         intents, languages, silence, service, wake word
-├── docs/                          INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md
+├── docs/                          SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md
 ├── tools/                         the shared CI checks and project tooling
 ├── images/                        banner, icon and the pictures of the README
 ├── .github/                       CI workflow, dashboard notice, issue and pull-request templates
