@@ -7,6 +7,23 @@ All notable changes to this project are documented here.
 ### Changed
 
 - The test counts and figures of the README match what runs now.
+- `GET /healthz` also says `ready`, `can_hear`, `can_speak` and `wake`.
+- The number of the screen is understood said as a number ("forty two", "cuarenta y dos", "四十二"), in the eight languages; what is not two digits is not counted as a wrong try.
+- More everyday ways of arming, disarming and silencing in Spanish, German, French and Italian ("unscharf schalten", "désarme l'alarme", "disinserisci l'allarme").
+
+### Added
+
+- `GET /v1/metrics` (with the token): turns, understood, not understood, failed and the time answering. Numbers only.
+- The `armor-voice-service` command.
+
+### Fixed
+
+- **An order could be carried out after the panel had given up:** the whole turn has one deadline; past it no order is sent, and an order with no answer in time is answered as of unknown result.
+- **With the closed grammar the panic phrase was never heard:** the turn is heard a second time without the list, only for the panic check (`ARMOR_VOICE_PANIC_FREE=off` turns it off).
+- **A question about the lights survived a "no" to something else:** each panel has one question at a time, and a new order drops it.
+- Two panels no longer share the state of the wake word detector.
+- A refused request with a body no longer spoils the next request on the same connection.
+- A spoken PIN is no longer shown to the panic check; an answer from the server that is not a JSON object is told as no answer; a reply too long to play says `audio_omitted`.
 
 ## [0.4.4] - Stricter spoken confirmation and line-break checks
 

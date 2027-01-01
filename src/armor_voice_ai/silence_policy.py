@@ -114,6 +114,131 @@ def spoken_digits(words: str, language: str) -> str:
     return "".join(digits)
 
 
+def _number_words() -> dict[str, dict[str, str]]:
+    """The spoken forms of 10 to 99 of the languages with letters, as `normalize_text` leaves them."""
+    found: dict[str, dict[str, str]] = {}
+
+    def add(language: str, form: str, value: int) -> None:
+        found.setdefault(language, {})[form] = str(value)
+
+    def words(text: str) -> list[str]:
+        return text.split()
+
+    units = {"en": words("one two three four five six seven eight nine"), "es": words("uno dos tres cuatro cinco seis siete ocho nueve"),
+             "de": words("ein zwei drei vier funf sechs sieben acht neun"), "fr": words("un deux trois quatre cinq six sept huit neuf"),
+             "it": words("uno due tre quattro cinque sei sette otto nove"), "pt": words("um dois tres quatro cinco seis sete oito nove")}
+    teens = {"en": words("ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"),
+             "es": words("diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve"),
+             "de": words("zehn elf zwolf dreizehn vierzehn funfzehn sechzehn siebzehn achtzehn neunzehn"),
+             "fr": ["dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix sept", "dix huit", "dix neuf"],
+             "it": words("dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove"),
+             "pt": words("dez onze doze treze catorze quinze dezasseis dezassete dezoito dezanove")}
+    tens = {"en": words("twenty thirty forty fifty sixty seventy eighty ninety"), "es": words("veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa"),
+            "de": words("zwanzig dreißig vierzig funfzig sechzig siebzig achtzig neunzig"), "it": words("venti trenta quaranta cinquanta sessanta settanta ottanta novanta"),
+            "pt": words("vinte trinta quarenta cinquenta sessenta setenta oitenta noventa")}
+    for language, forms in teens.items():
+        for offset, form in enumerate(forms):
+            add(language, form, 10 + offset)
+    for language, forms in tens.items():
+        for index, ten in enumerate(forms):
+            value = 20 + 10 * index
+            add(language, ten, value)
+            for unit_value, unit in enumerate(units[language], 1):
+                if language == "en":
+                    add(language, f"{ten} {unit}", value + unit_value)
+                elif language == "es":
+                    add(language, f"{ten} y {unit}", value + unit_value)
+                elif language == "pt":
+                    add(language, f"{ten} e {unit}", value + unit_value)
+                elif language == "de":
+                    add(language, f"{unit}und{ten}", value + unit_value)
+                    add(language, f"{unit} und {ten}", value + unit_value)
+                else:   # Italian drops the vowel of the ten before one and eight
+                    stem = ten[:-1] if unit in ("uno", "otto") else ten
+                    add(language, stem + unit, value + unit_value)
+                    add(language, f"{ten} {unit}", value + unit_value)
+    add("pt", "quatorze", 14)
+    add("pt", "dezesseis", 16)
+    add("pt", "dezessete", 17)
+    add("pt", "dezenove", 19)
+    add("de", "dreissig", 30)
+    for unit_value, unit in enumerate(units["de"], 1):
+        add("de", f"{unit}unddreissig", 30 + unit_value)
+    for unit_value, unit in enumerate(words("veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve"), 1):
+        add("es", unit, 20 + unit_value)
+    add("es", "veintiun", 21)
+    # French counts by twenties past sixty
+    french = units["fr"]
+    for value, ten in ((20, "vingt"), (30, "trente"), (40, "quarante"), (50, "cinquante"), (60, "soixante")):
+        add("fr", ten, value)
+        add("fr", f"{ten} et un", value + 1)
+        for unit_value, unit in enumerate(french, 1):
+            add("fr", f"{ten} {unit}", value + unit_value)
+    for offset, form in enumerate(teens["fr"]):
+        add("fr", f"soixante {form}", 70 + offset)
+        add("fr", f"quatre vingt {form}", 90 + offset)
+    add("fr", "soixante et onze", 71)
+    add("fr", "quatre vingt", 80)
+    add("fr", "quatre vingts", 80)
+    for unit_value, unit in enumerate(french, 1):
+        add("fr", f"quatre vingt {unit}", 80 + unit_value)
+    return found
+
+
+NUMBER_WORDS = _number_words()
+#: Japanese written in kana, turned into the numerals before a number is read.
+_KANA_DIGITS = (("きゅう", "九"), ("じゅう", "十"), ("しち", "七"), ("はち", "八"), ("なな", "七"), ("ろく", "六"), ("よん", "四"), ("さん", "三"), ("いち", "一"), ("に", "二"), ("し", "四"), ("ご", "五"), ("く", "九"))
+
+
+def _cjk_numbers(words: str) -> str:
+    """The same words with "四十二", "十五" or "四十" written as digits."""
+    text = "".join(words.split())
+    digit = "一二三四五六七八九两兩"
+    out: list[str] = []
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if char == "十" or (char in digit and text[index + 1:index + 2] == "十"):
+            tens = 1 if char == "十" else int(_CJK[char])
+            index += 1 if char == "十" else 2
+            units = 0
+            if index < len(text) and text[index] in digit:
+                units = int(_CJK[text[index]])
+                index += 1
+            out.append(f" {tens}{units} ")
+            continue
+        out.append(char)
+        index += 1
+    return "".join(out)
+
+
+def spoken_number(words: str, language: str) -> str:
+    """The number said for the screen, as its digits: "forty two", "cuarenta y dos", "四十二" and "four two" all give "42". Only the challenge uses it; a PIN is read digit by digit."""
+    if language in ("ja", "zh"):
+        text = "".join(words.split())
+        if language == "ja" and any(part in text for part in ("じゅう", "十")):
+            for kana, numeral in _KANA_DIGITS:
+                text = text.replace(kana, numeral)
+        if "十" in text:
+            return spoken_digits(_cjk_numbers(text), language)
+        return spoken_digits(words, language)
+    table = NUMBER_WORDS.get(language, {})
+    tokens = words.split()
+    digits: list[str] = []
+    index = 0
+    while index < len(tokens):
+        for size in (4, 3, 2, 1):
+            form = " ".join(tokens[index:index + size])
+            if len(tokens[index:index + size]) == size and form in table:
+                digits.append(table[form])
+                index += size
+                break
+        else:
+            digits.append(spoken_digits(tokens[index], language))
+            index += 1
+    return "".join(digits)
+
+
 class PinGuard:
     """The PIN that silences by voice, and the limit on guesses. One guard serves every panel: a client name is chosen by the caller, so a count per name could be walked around."""
 

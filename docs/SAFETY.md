@@ -24,13 +24,13 @@ that could mean two intents is *not understood*.
 | `network` | asks | Ask for the state of the network | no |
 | `time` | asks | Ask for the time | no |
 | `help` | asks | Ask what can be said | no |
-| `silence` | does | Silence (acknowledge) the alarms | no |
-| `lights_on` | does | Turn the lights on | no |
-| `lights_off` | does | Turn the lights off | no |
+| `silence` | does | Silence (acknowledge) the alarms | text route: as the silence policy says; panel turn: **yes** |
+| `lights_on` | does | Turn the lights on | text route: no; panel turn: **yes** |
+| `lights_off` | does | Turn the lights off | text route: no; panel turn: **yes** |
 | `arm` | does | Arm the perimeter | **yes** |
 | `disarm` | does | Disarm the perimeter | **yes** |
 
-The eleven that *ask* change nothing. The five that *do* are carried out by ARMOR-SERVER with the session of the person who spoke, not by this service.
+The eleven that *ask* change nothing. The five that *do* are carried out by ARMOR-SERVER, not by this service: for a written command with the session of the person who asked, and for a turn of the wall panel with the operator token of the installation (a panel is not a person).
 
 ## The confirmation turn
 
@@ -55,8 +55,8 @@ rules of that route are:
 * **Nothing is trusted from the audio.** The text that comes out of the speech engine is *untrusted input*: it is normalised and must equal one of the known phrases, exactly as above.
   The engines are programs run without a shell, with a short environment, reading the audio from the standard input.
 * **Bounded by size and time.** At most 480 000 bytes of 16 kHz 16-bit mono audio (411/413 otherwise, 415 for another type), a language the service knows (422), at most two turns at
-  once (503). If the speech engine takes so long that the server was not asked in time, the answer is 504 and **nothing is executed**: past nine seconds no command is carried out, and the
-  panel gives up after twelve.
+  once (503). If the speech engine takes so long that the server was not asked in time, the answer is 504 and **nothing is executed**: past nine seconds no order is sent, and the
+  panel gives up after twelve. An order that was sent in time and got no answer is said to be of unknown result, never failed.
 * **Confirmation is spoken.** The panel has no keyboard, so the service remembers the question it asked this client for half a minute and takes the next turn that says *yes* (in the
   language of the panel) as the confirmation and the next that says *no* as a refusal. The question before arming or disarming names the action, because a recogniser can hear one for
   the other.
@@ -66,12 +66,13 @@ rules of that route are:
 * **Nothing is kept.** The audio is not stored, and the audit line carries a keyed digest of the text, never the text.
 * **Not on the network in clear.** The service listens on the loopback only: either a proxy of the server forwards the turn, or `--allow-remote` is used behind TLS. The token and the audio
   must not cross the network in clear.
-* **No identity of the speaker yet.** The turn does not say which panel or which person spoke; the server decides with the token it was given. Adding the panel (and, where it exists,
-  the person) to the request is a change of the contract between ARMOR-SERVER and the panel and is not done.
+* **No identity of the speaker yet.** The server sends which panel spoke (`X-Armor-Panel`) and the service passes it back with the order, so it is written down; no person is
+  recognised, and the server decides with the operator token it was given.
+* **One question at a time.** A panel has at most one question waiting; any new thing said drops it.
 
 ## Silencing by voice
 
-"Silence" is accepted at once unless the installation asks for more: ARMOR-SERVER can send a policy that requires a spoken PIN or a second confirming turn (see `SILENCE_POLICY.md`). The PIN is never logged, kept or
+On the text route "silence" is accepted at once unless the installation asks for more, and the panel turn always reads it back and waits for a yes: ARMOR-SERVER can send a policy that requires a spoken PIN or a second confirming turn (see `SILENCE_POLICY.md`). The PIN is never logged, kept or
 echoed back, wrong guesses are limited, and a policy that is present but unreadable counts as the second turn.
 
 ## What is recorded
@@ -98,5 +99,5 @@ not part of this repository yet.
 The closed list has sixteen commands (`phrases.py`), of two kinds. The ones that **ask** - the state, the alarms, the nodes, the cameras, the radars, the solar system, the
 consumption, the network, the time, the help - change nothing and need no confirmation. The ones that **do** are *arm* and *disarm* (they change the security state, so they are
 confirmed in a second turn with a signed, single-use token), *silence* (acknowledges the alarms) and the *lights* (on and off). The gateway only decides which command a phrase
-is: the server carries each out with the session of the person who spoke, writes it in the audit trail and says what it did in their language. A phrase that is not exactly one
+is: the server carries each out (with the session of the person who asked, or the operator token for a panel), writes it in the audit trail and says what it did in their language. A phrase that is not exactly one
 of them, or that could be two, is not understood.

@@ -242,14 +242,14 @@
       "pt": "segurança, serviço, silêncio, treino"
      },
      "tree_desc": {
-      "en": "INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md",
-      "es": "INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md",
-      "de": "INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md",
-      "fr": "INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md",
-      "it": "INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md",
-      "ja": "INFERENCE_BOUNDARY.md、SERVICE.md, DAILY_SUMMARY.md",
-      "zh": "INFERENCE_BOUNDARY.md、SERVICE.md, DAILY_SUMMARY.md",
-      "pt": "INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md"
+      "en": "SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md",
+      "es": "SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md",
+      "de": "SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md",
+      "fr": "SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md",
+      "it": "SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md",
+      "ja": "SAFETY.md、SERVICE.md、SILENCE_POLICY.md、WAKE_TRAINING.md",
+      "zh": "SAFETY.md、SERVICE.md、SILENCE_POLICY.md、WAKE_TRAINING.md",
+      "pt": "SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md"
      }
     },
     {

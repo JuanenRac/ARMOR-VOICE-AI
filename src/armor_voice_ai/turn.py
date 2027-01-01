@@ -40,7 +40,8 @@ from .confirmation import ConfirmationSigner
 from .intent import RISK, SILENCE, SPOKEN_CONFIRMED, allowed_from_panel, compact, normalize_text, parse_intent
 from . import suggest as _suggest
 from .silence_policy import (ASK_CHALLENGE, ASK_PIN, ASK_YES, CHALLENGE, CHALLENGE_VALIDITY_S, DOUBLE_TURN, DOUBLE_TURN_VALIDITY_S, LOCKED, NO_PIN_SET, OFF, PIN, PIN_VALIDITY_S, WRONG_CHALLENGE, WRONG_PIN,
-                             ChallengeGuard, PinGuard, disarm_by_voice, mode_from_policy, spoken_digits)
+                             ChallengeGuard, PinGuard, disarm_by_voice, mode_from_policy, spoken_digits,
+                             spoken_number)
 
 MAX_AUDIO_BYTES = 480_000          # fifteen seconds of 16 kHz, 16-bit mono
 MAX_REPLY_AUDIO_BYTES = 190_000    # what the panel accepts to play: it takes at most 256 KB of answer in all, and the audio goes as base64 (4/3 of its size) inside a JSON
@@ -51,6 +52,7 @@ PENDING_VALIDITY_S = 30.0
 TURN_BUDGET_S = 9.0
 PANEL_WAITS_S = 12.0
 PANIC_CHECK_TIMEOUT_S = 3.0        # the check may not eat the budget of the turn
+ANSWER_BY_S = PANEL_WAITS_S - 1.0  # a call to the server is not waited for past this point of the turn: there must be time left to tell the panel
 MAX_HEARD_CHARS = 200              # what the server and the intent engine take
 MAX_SPEAK_CHARS = 300              # the longest sentence `speak` says (an alarm is a few words)
 MAX_GRAMMAR_PHRASES = 256          # the longest closed list a caller of `transcribe` may give
@@ -108,6 +110,10 @@ def says(words: str, entries: tuple[str, ...], language: str) -> bool:
 
 DISARM_REFUSED = {"en": "Disarming needs your PIN: do it on the screen.", "es": "Para desarmar hace falta tu PIN: hazlo en la pantalla.", "de": "Zum Entschärfen brauchst du deine PIN: mach es auf dem Bildschirm.",
                   "fr": "Pour désarmer il faut votre PIN : faites-le sur l'écran.", "it": "Per disarmare serve il tuo PIN: fallo sullo schermo.", "ja": "解除には PIN が必要です。画面で操作してください。", "zh": "撤防需要 PIN，请在屏幕上操作。", "pt": "Para desarmar é preciso o seu PIN: faça-o no ecrã."}
+#: Said when an order was sent and no answer came in time: it may have been carried out, so neither "done" nor "failed" is true.
+OUTCOME_UNKNOWN = {"en": "I do not know if it was done: look at the screen.", "es": "No sé si se ha hecho: mira la pantalla.", "de": "Ich weiß nicht, ob es ausgeführt wurde: sieh auf den Bildschirm.",
+                   "fr": "Je ne sais pas si cela a été fait : regardez l'écran.", "it": "Non so se è stato fatto: guarda lo schermo.", "ja": "実行できたか分かりません。画面を確認してください。",
+                   "zh": "不确定是否已执行，请查看屏幕。", "pt": "Não sei se foi feito: veja o ecrã."}
 CANCELLED = {"en": "Cancelled.", "es": "Cancelado.", "de": "Abgebrochen.", "fr": "Annulé.", "it": "Annullato.", "ja": "キャンセルしました。", "zh": "已取消。", "pt": "Cancelado."}
 NOTHING_HEARD = {"en": "I did not hear anything.", "es": "No he oído nada.", "de": "Ich habe nichts gehört.", "fr": "Je n'ai rien entendu.", "it": "Non ho sentito nulla.", "ja": "聞き取れませんでした。", "zh": "没有听到内容。", "pt": "Não ouvi nada."}
 
@@ -147,6 +153,12 @@ def confirm_actions_enabled() -> bool:
     return os.environ.get("ARMOR_VOICE_CONFIRM_ACTIONS", "on").strip().lower() != "off"
 
 
+def second_hearing_for_panic(language: str) -> bool:
+    """Whether the audio is heard a second time, free of the closed grammar, for the panic check: only when the grammar is on for this language and ARMOR_VOICE_PANIC_FREE is not off."""
+    from . import grammar as _grammar
+    return _grammar.enabled() and language in _grammar.LANGUAGES and os.environ.get("ARMOR_VOICE_PANIC_FREE", "on").strip().lower() != "off"
+
+
 class TurnError(Exception):
     def __init__(self, status: int, code: str) -> None:
         super().__init__(code)
@@ -170,8 +182,9 @@ class CommandEngine:
         kept["ARMOR_VOICE_LANGUAGE"] = language
         kept.pop("ARMOR_VOICE_ENGINE_GRAMMAR", None)   # never a list somebody left in the environment: it is the one written here, or none
         from . import grammar as _grammar   # here, not at the top: the grammar reads the answer words of this module
-        if grammar is not None:   # the closed list of this one request (transcribe)
-            kept["ARMOR_VOICE_ENGINE_GRAMMAR"] = grammar
+        if grammar is not None:   # the closed list of this one request (transcribe); empty means free hearing on purpose
+            if grammar:
+                kept["ARMOR_VOICE_ENGINE_GRAMMAR"] = grammar
         elif _grammar.enabled() and language in _grammar.LANGUAGES:
             kept["ARMOR_VOICE_ENGINE_GRAMMAR"] = _grammar.grammar_json(language)
         return kept
@@ -403,7 +416,7 @@ def check_engines(stt: CommandEngine | None, tts: CommandEngine | None, language
             else:
                 wav = engine.run(b"test", language, MAX_AUDIO_BYTES * 4)
                 pcm = pcm_from_wav(wav)
-                detail = {"audio_seconds": round(len(pcm) / 32_000, 2), "fits_a_turn": len(pcm) <= MAX_AUDIO_BYTES}
+                detail = {"audio_seconds": round(len(pcm) / 32_000, 2), "fits_a_turn": len(pcm) <= MAX_REPLY_AUDIO_BYTES}
         except TurnError:
             report.append({"engine": name, "configured": True, "ok": False, "seconds": round(time.monotonic() - started, 2),
                            "problem": "the engine failed, timed out or gave an output that is not usable (for speaking: a 16 kHz, 16-bit, mono WAVE)"})
@@ -415,6 +428,15 @@ def check_engines(stt: CommandEngine | None, tts: CommandEngine | None, language
 #: The wall panel whose turn is being handled (its node id, as the server sent it in `X-Armor-Panel`). Each request runs in its own thread, so the value never leaks to another panel.
 CURRENT_PANEL: contextvars.ContextVar[str] = contextvars.ContextVar("armor_panel", default="")
 PANEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+
+#: When (on `time.monotonic`) the turn being handled stops waiting for the server; None outside a turn.
+TURN_ENDS: contextvars.ContextVar[float | None] = contextvars.ContextVar("armor_turn_ends", default=None)
+
+
+def _time_left(limit: float) -> float:
+    ends = TURN_ENDS.get()
+    return limit if ends is None else max(0.1, min(limit, ends - time.monotonic()))
 
 
 def _panel_header() -> dict[str, str]:
@@ -477,13 +499,18 @@ class ServerLink:
         request = urllib.request.Request(self.url.rstrip("/") + "/api/v1/voice/command", data=json.dumps(body).encode(), method="POST",
                                          headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.token}", "X-Requested-With": "armor", **_panel_header()})
         try:
-            with _OPENER.open(request, timeout=self.timeout_s) as reply:  # noqa: S310 - the address is the installation's own
-                return json.loads(reply.read(65_536).decode("utf-8", "replace"))
+            with _OPENER.open(request, timeout=_time_left(self.timeout_s)) as reply:  # noqa: S310 - the address is the installation's own
+                answer = json.loads(reply.read(65_536).decode("utf-8", "replace"))
         except urllib.error.HTTPError as error:
             error.close()
             raise TurnError(502, f"server_{error.code}") from error
         except (OSError, ValueError, http.client.HTTPException) as error:   # HTTPException: the answer was cut or was not HTTP
+            if isinstance(error, TimeoutError):   # waiting for the answer, not for the connection (that one comes wrapped in URLError: nothing left)
+                raise TurnError(504, "server_outcome_unknown") from error   # the order left; whether it was carried out is not known
             raise TurnError(502, "server_not_answering") from error
+        if not isinstance(answer, dict):   # JSON that is not an object (a list from something in between) is no answer
+            raise TurnError(502, "server_not_answering")
+        return answer
 
     def panic_check(self, text: str, language: str) -> None:
         """Tells the server what was just transcribed, before it is interpreted, so that the server can look for a panic phrase. The answer is always the same and is not read: the gateway
@@ -491,7 +518,7 @@ class ServerLink:
         request = urllib.request.Request(self.url.rstrip("/") + "/api/v1/voice/panic-check", data=json.dumps({"text": text, "language": language}).encode(), method="POST",
                                          headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.token}", "X-Requested-With": "armor", **_panel_header()})
         try:
-            with _OPENER.open(request, timeout=min(self.timeout_s, PANIC_CHECK_TIMEOUT_S)) as reply:  # noqa: S310 - the address is the installation's own
+            with _OPENER.open(request, timeout=_time_left(min(self.timeout_s, PANIC_CHECK_TIMEOUT_S))) as reply:  # noqa: S310 - the address is the installation's own
                 reply.read(1024)
         except (OSError, ValueError, http.client.HTTPException):
             pass   # urllib.error.HTTPError is an OSError: a refusal or a missing route is not the person's problem
@@ -551,10 +578,25 @@ class TurnService:
     def handle(self, pcm: bytes, language: str, client: str, policy: object = None, panel: str = "") -> dict[str, object]:
         """One spoken turn. `panel` is the id of the wall panel that spoke (from `X-Armor-Panel`); it is handed back to the server on the command so that what the panel asked is written down as that panel."""
         token = CURRENT_PANEL.set(panel if PANEL_ID.fullmatch(panel or "") else "")
+        ends = TURN_ENDS.set(None)
         try:
             return self._handle(pcm, language, client, policy)
+        except TurnError as error:
+            if error.code != "server_outcome_unknown":
+                raise
+            return self._answer("", OUTCOME_UNKNOWN.get(language, OUTCOME_UNKNOWN["en"]), language)
         finally:
+            TURN_ENDS.reset(ends)
             CURRENT_PANEL.reset(token)
+
+    def _order(self, text: str, language: str, confirmation: str | None) -> dict[str, object]:
+        """Sends one order to the server, only while the turn still has time for it: past that nothing is asked, so what the panel says and what the house does stay one thing."""
+        if self._ask is None:
+            raise TurnError(501, "server_not_configured")
+        ends = TURN_ENDS.get()
+        if ends is not None and time.monotonic() > ends - (ANSWER_BY_S - TURN_BUDGET_S):
+            raise TurnError(504, "turn_too_slow")
+        return self._ask(text, language, confirmation)
 
     def _handle(self, pcm: bytes, language: str, client: str, policy: object = None) -> dict[str, object]:
         if self._stt is None:
@@ -564,6 +606,7 @@ class TurnService:
         if not pcm or len(pcm) > MAX_AUDIO_BYTES or len(pcm) % 2:
             raise TurnError(413 if len(pcm) > MAX_AUDIO_BYTES else 400, "bad_audio")
         started = time.monotonic()
+        TURN_ENDS.set(started + ANSWER_BY_S)
         heard = self._stt.run(wav_from_pcm(pcm), language, 4_096, deadline=started + TURN_BUDGET_S).decode("utf-8", "replace").strip()
         if not heard:
             return self._answer("", NOTHING_HEARD[language], language)
@@ -571,15 +614,21 @@ class TurnService:
             return self._answer(heard[:MAX_HEARD_CHARS], NOTHING_HEARD[language], language)
         if time.monotonic() - started > TURN_BUDGET_S:
             raise TurnError(504, "turn_too_slow")   # nothing was asked of the server, so nothing was done
-        if self._panic_check is not None:
+        words = normalize_text(heard)
+        # a spoken PIN that is being waited for never travels: digits alone are not shown to the panic check
+        pin_digits = self._waits_for_pin(client) and bool(spoken_digits(words, language))
+        if self._panic_check is not None and not pin_digits:
             try:
-                self._panic_check(heard, language)   # BEFORE the words are interpreted; nothing is learnt from it and nothing about the turn changes
+                self._panic_check(self._panic_words(pcm, heard, language, started), language)   # BEFORE the words are interpreted; nothing is learnt from it and nothing about the turn changes
             except Exception:  # noqa: BLE001 - whatever went wrong there must never take the turn with it
                 pass
-        words = normalize_text(heard)
         mode = mode_from_policy(policy)
         voice_disarm = disarm_by_voice(policy)
         waiting = self._take_silence_wait(client)
+        # one question at a time for each panel: a turn with words takes every question that was waiting, and whatever is not answered by this turn is gone
+        offered = self._take_suggestion(client)
+        held_order = self._take_spoken_wait(client)
+        pending = self._take_pending(client)
         if waiting is not None:
             original, waiting_mode = waiting
             if says(words, NO.get(language, ()), language):
@@ -596,7 +645,12 @@ class TurnService:
                     return self._answer("", {"wrong": WRONG_PIN, "locked": LOCKED}.get(verdict, NO_PIN_SET)[language], language)
             if waiting_mode == CHALLENGE:
                 expected = self._challenges.pop(client, "")
-                digits = spoken_digits(words, language)
+                digits = spoken_number(words, language)
+                if digits and expected and len(digits) != 2:   # not a number of the screen: not counted as a try, and the same question goes on
+                    with self._lock:
+                        self._silence_wait[client] = (original, CHALLENGE, self._now() + CHALLENGE_VALIDITY_S)
+                        self._challenges[client] = expected
+                    return self._answer("", ASK_CHALLENGE[language], language, challenge=expected)
                 if digits and expected:   # a try at the number: never echoed back
                     verdict = self.challenge_guard.check(expected, digits)
                     if verdict == "ok":
@@ -605,7 +659,6 @@ class TurnService:
             # anything else is a new command: the question that was waiting is dropped
         self._forget_challenge(client)
         if mode != OFF and parse_intent(heard) == SILENCE:
-            self._take_pending(client)   # a question about arming that was waiting is dropped
             if mode == PIN:
                 if not self.pin_guard.configured:
                     return self._answer(heard, NO_PIN_SET[language], language)
@@ -623,31 +676,28 @@ class TurnService:
             return self._answer(heard, ask[language], language, challenge=number)
         spoken_intent = parse_intent(heard)
         if isinstance(spoken_intent, str) and spoken_intent in RISK and not allowed_from_panel(spoken_intent, voice_disarm):
-            self._take_pending(client)   # the matrix says this is for the screen: the server is not asked at all (the check of _finish stays as the second barrier)
+            # the matrix says this is for the screen: the server is not asked at all (the check of _finish stays as the second barrier)
             return self._answer(heard, DISARM_REFUSED[language], language)
-        offered = self._take_suggestion(client)
         if offered is not None:
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
             if affirms(words, language):
-                return self._finish(heard, self._ask(offered, language, None), language, client, started, offered, voice_disarm)
+                return self._finish(heard, self._order(offered, language, None), language, client, started, offered, voice_disarm)
             # anything else is a new command: the offer is dropped
-        held_order = self._take_spoken_wait(client)
         if held_order is not None:
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
             if affirms(words, language):
                 if parse_intent(held_order) == SILENCE:   # the spoken yes is the confirmation: a silence is not asked a second time
                     return self._finish(heard, self._ask_checked(held_order, language), language, client, started, held_order, voice_disarm)
-                return self._finish(heard, self._ask(held_order, language, None), language, client, started, held_order, voice_disarm)
+                return self._finish(heard, self._order(held_order, language, None), language, client, started, held_order, voice_disarm)
             # anything else is a new command: the question that was waiting is dropped
-        pending = self._take_pending(client)
         if pending is not None:
             original, token = pending
             if says(words, NO.get(language, ()), language):
                 return self._answer(heard, CANCELLED[language], language)
             if affirms(words, language):
-                return self._finish(heard, self._ask(original, language, token), language, client, started, original, voice_disarm)
+                return self._finish(heard, self._order(original, language, token), language, client, started, original, voice_disarm)
             # anything else is a new command: the question that was waiting is dropped
         reads_back = (spoken_intent in SPOKEN_CONFIRMED and confirm_actions_enabled() and language in ASK_CONFIRM.get(spoken_intent, {})) or (spoken_intent == SILENCE and mode == OFF and language in ASK_SILENCE)
         if isinstance(spoken_intent, str) and reads_back:
@@ -662,7 +712,26 @@ class TurnService:
                 with self._lock:
                     self._suggested[client] = (near, self._now() + _suggest.ttl_s())
                 return self._answer(heard, _suggest.ASK[language].format(phrase=near), language)
-        return self._finish(heard, self._ask(heard, language, None), language, client, started, voice_disarm=voice_disarm)
+        return self._finish(heard, self._order(heard, language, None), language, client, started, voice_disarm=voice_disarm)
+
+    def _waits_for_pin(self, client: str) -> bool:
+        with self._lock:
+            held = self._silence_wait.get(client)
+        return held is not None and held[1] == PIN and held[2] >= self._now()
+
+    def _panic_words(self, pcm: bytes, heard: str, language: str, started: float) -> str:
+        """The words the panic check gets. With the closed grammar on, the recogniser cannot write a secret phrase that is not in the list, so the audio is heard once more without it,
+        only for this check (ARMOR_VOICE_PANIC_FREE=off turns the second hearing off). When it fails or there is no time, the first transcript goes, as before."""
+        if not second_hearing_for_panic(language) or self._stt is None:
+            return heard
+        left = started + TURN_BUDGET_S - PANIC_CHECK_TIMEOUT_S - time.monotonic()
+        if left < 1.0:
+            return heard
+        try:
+            free = self._stt.run(wav_from_pcm(pcm), language, 4_096, deadline=time.monotonic() + left, grammar="")
+        except TurnError:
+            return heard
+        return free.decode("utf-8", "replace").strip()[:MAX_HEARD_CHARS] or heard
 
     def _take_suggestion(self, client: str) -> str | None:
         with self._lock:
@@ -677,9 +746,7 @@ class TurnService:
         """Asks the server for a silence that the person has just proved here (a yes, the PIN or the number on the screen). A server that also asks for its own confirmation of a
         silence answers with the token of its own signer: it is echoed back at once, because the person's proof is what that confirmation is for. Without this the silence would stay
         waiting for a second yes that nobody was told to say. Only a silence is completed this way; any other intent keeps its own two turns."""
-        ask = self._ask
-        if ask is None:
-            raise TurnError(501, "server_not_configured")
+        ask = self._order
         answer = ask(original, language, None)
         token = answer.get("confirmation_token")
         if answer.get("intent") == SILENCE and not answer.get("accepted") and isinstance(token, str) and token:
@@ -747,6 +814,8 @@ class TurnService:
                 audio = pcm_from_wav(self._tts.run(reply.encode("utf-8"), language, MAX_REPLY_AUDIO_BYTES * 2))
                 if len(audio) <= MAX_REPLY_AUDIO_BYTES:
                     result["audio"] = base64.b64encode(audio).decode("ascii")
+                else:
+                    result["audio_omitted"] = True   # longer than the panel plays: the words still go, and it is said that the voice does not
             except TurnError:
                 pass   # the words still go; a speech engine that failed does not take the answer with it
         return result

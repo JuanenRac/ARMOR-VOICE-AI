@@ -21,11 +21,14 @@ import json
 import os
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .confirmation import ConfirmationSigner
+from .grammar import enabled as grammar_enabled
 from .gateway import MAX_LINE_BYTES, SPEECH_BY_LANGUAGE, handle_request
+from .intent import parse_intent
 from .silence_policy import PinGuard, policy_from_header
 from .wakeword import MAX_CHUNK_BYTES, OpenWakeWordDetector, WakeError, WakeService, generic_models_on, load_words
 from .turn import MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, TurnError, TurnService, check_engines, engine_from_command, preload_engines, server_link_from_env
@@ -40,6 +43,18 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
         raise ValueError("the token must be at least 16 characters")
 
     turn_slots = threading.BoundedSemaphore(2)
+    counts = {"turns": 0, "understood": 0, "not_understood": 0, "failed": 0, "answer_seconds": 0.0}   # numbers only: never a word or a sound
+    counting = threading.Lock()
+
+    def count(result: dict[str, object] | None, seconds: float) -> None:
+        heard = str(result.get("heard") or "") if result is not None else ""
+        with counting:
+            counts["turns"] += 1
+            counts["answer_seconds"] = round(counts["answer_seconds"] + seconds, 3)
+            if result is None:
+                counts["failed"] += 1
+            elif heard:
+                counts["understood" if parse_intent(heard) is not None else "not_understood"] += 1
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "armor-voice"
@@ -49,12 +64,28 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
         def log_message(self, format: str, *args: object) -> None:   # noqa: A002 - the name is the one of the base class
             return   # what was said is never written to a log
 
+        _body_read = False
+
+        def _body(self, length: int) -> bytes:
+            self._body_read = True
+            return self.rfile.read(length)
+
         def _send(self, status: int, payload: dict[str, object]) -> None:
+            # the connection is kept open between requests: a body nobody read would be taken for the next request, so it is thrown away and the connection closed
+            if self.command == "POST" and not self._body_read:
+                try:
+                    unread = int(self.headers.get("Content-Length", "0"))
+                except ValueError:
+                    unread = 0
+                if unread != 0 or self.headers.get("Transfer-Encoding"):
+                    self._refuse_unread(unread)
             data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            if self.close_connection:
+                self.send_header("Connection", "close")   # the caller must not send the next request down this one
             self.end_headers()
             self.wfile.write(data)
 
@@ -62,6 +93,9 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
             """A refused body is read and thrown away (up to a limit) before the answer: closing a connection with the body still unread resets it, and the client would see a broken
             connection instead of the 413 that says why."""
             self.close_connection = True
+            if self._body_read:
+                return
+            self._body_read = True
             remaining = min(length, 2_000_000) if length > 0 else 0
             try:
                 while remaining > 0:
@@ -78,7 +112,14 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
 
         def do_GET(self) -> None:   # noqa: N802
             if self.path == "/healthz":
-                return self._send(200, {"ok": True, "service": "armor-voice"})
+                # "ok" is that the process answers; "ready" says whether a spoken turn can work with what is configured
+                can_hear, can_speak = turns is not None and turns.can_hear, turns is not None and turns.can_speak
+                return self._send(200, {"ok": True, "service": "armor-voice", "ready": can_hear, "can_hear": can_hear, "can_speak": can_speak, "wake": wake is not None})
+            if self.path == "/v1/metrics":
+                if not self._authorized():
+                    return self._send(401, {"error": "unauthorized"})
+                with counting:
+                    return self._send(200, dict(counts))
             self._send(404, {"error": "not found"})
 
         def _policy_header(self) -> dict[str, str] | None:
@@ -101,13 +142,17 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
             if length <= 0 or length > MAX_AUDIO_BYTES:
                 self._refuse_unread(length)
                 return self._send(413 if length > MAX_AUDIO_BYTES else 411, {"error": "bad audio length"})
-            pcm = self.rfile.read(length)
+            pcm = self._body(length)
             if not turn_slots.acquire(blocking=False):   # each turn starts a speech program: only a couple at a time
                 return self._send(503, {"error": "busy"})
+            began = time.monotonic()
             try:
                 policy = self._policy_header()
-                self._send(200, turns.handle(pcm, language, self.headers.get("X-Armor-Client", "")[:64] or self.client_address[0], policy, self.headers.get("X-Armor-Panel", "")[:64]))
+                result = turns.handle(pcm, language, self.headers.get("X-Armor-Client", "")[:64] or self.client_address[0], policy, self.headers.get("X-Armor-Panel", "")[:64])
+                count(result, time.monotonic() - began)
+                self._send(200, result)
             except TurnError as error:
+                count(None, time.monotonic() - began)
                 self._send(error.status, {"error": error.code})
             finally:
                 turn_slots.release()
@@ -122,7 +167,7 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
             if length <= 0 or length > MAX_AUDIO_BYTES:
                 self._refuse_unread(length)
                 return self._send(413 if length > MAX_AUDIO_BYTES else 411, {"error": "bad audio length"})
-            pcm = self.rfile.read(length)
+            pcm = self._body(length)
             if language not in SPEECH_BY_LANGUAGE:
                 return self._send(422, {"error": "invalid language"})
             if turns is None:
@@ -154,7 +199,7 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
                 self._refuse_unread(length)
                 return self._send(413 if length > 0 else 411, {"error": "bad length"})
             try:
-                request = json.loads(self.rfile.read(length).decode("utf-8"))
+                request = json.loads(self._body(length).decode("utf-8"))
             except (UnicodeDecodeError, ValueError):
                 return self._send(400, {"error": "invalid json"})
             if not isinstance(request, dict) or set(request) != {"text", "language"} or not isinstance(request["text"], str) or request["language"] not in SPEECH_BY_LANGUAGE:
@@ -184,13 +229,14 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
             if length <= 0 or length > MAX_CHUNK_BYTES:
                 self._refuse_unread(length)
                 return self._send(413 if length > MAX_CHUNK_BYTES else 411, {"error": "bad audio length"})
-            pcm = self.rfile.read(length)
+            pcm = self._body(length)
             try:
                 self._send(200, wake.process(pcm, language, self.headers.get("X-Armor-Client", "")[:64] or self.client_address[0]))
             except WakeError as error:
                 self._send(error.status, {"error": error.code})
 
         def do_POST(self) -> None:   # noqa: N802
+            self._body_read = False
             if self.path == "/v1/wake":
                 if not self._authorized():
                     return self._send(401, {"error": "unauthorized"})
@@ -218,7 +264,7 @@ def make_server(host: str, port: int, token: str, signer: ConfirmationSigner, au
             if length < 0 or length > MAX_LINE_BYTES:
                 self._refuse_unread(length)
                 return self._send(413 if length > MAX_LINE_BYTES else 411, {"accepted": False, "error": "line too long" if length > MAX_LINE_BYTES else "length required"})
-            raw = self.rfile.read(length)
+            raw = self._body(length)
             try:
                 request = json.loads(raw.decode("utf-8"))
             except (UnicodeDecodeError, ValueError):
@@ -263,6 +309,10 @@ def main(argv: list[str] | None = None) -> None:
     stt = os.environ.get("ARMOR_VOICE_STT_COMMAND", "").strip()
     tts = os.environ.get("ARMOR_VOICE_TTS_COMMAND", "").strip()
     link = server_link_from_env()
+    if grammar_enabled():
+        free = os.environ.get("ARMOR_VOICE_PANIC_FREE", "on").strip().lower() != "off"
+        print("armor-voice: ARMOR_VOICE_GRAMMAR=on; " + ("each turn is heard a second time without the list, for the panic phrase" if free else
+              "with ARMOR_VOICE_PANIC_FREE=off a spoken panic phrase is NOT heard"), file=sys.stderr, flush=True)
     try:
         guard = PinGuard(os.environ.get("ARMOR_VOICE_SILENCE_PIN") or None)
     except ValueError as error:

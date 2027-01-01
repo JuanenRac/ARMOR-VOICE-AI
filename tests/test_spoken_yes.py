@@ -27,7 +27,9 @@ class AffirmationTests(unittest.TestCase):
 
     def test_a_sentence_that_only_begins_with_a_yes_confirms_nothing(self):
         for language, phrases in {"es": ("si alguien llama no abras", "sí, no", "vale pero no"), "en": ("yes no wait stop",), "ja": ("ええと、いいえ",),
-                                  "zh": ("好像不对，不要", "是不是搞错了")}.items():
+                                  "zh": ("好像不对，不要", "是不是搞错了"),
+                                  "de": ("ja nein", "ja aber nicht"), "fr": ("oui non", "oui mais pas maintenant"), "it": ("sì no", "si ma non ora"),
+                                  "pt": ("sim não", "sim mas não agora")}.items():
             self.check(language, phrases, False)
 
     def test_an_order_opened_with_vale_is_still_understood(self):
