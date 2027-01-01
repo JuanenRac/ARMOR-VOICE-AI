@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The README says that silence and the lights ask for a spoken yes, and why a panel may ask for a PIN to disarm.
+
 ### Changed
 
 - The test counts and figures of the README match what runs now.

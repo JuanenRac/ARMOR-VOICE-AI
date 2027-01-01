@@ -28,14 +28,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Language">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-355%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-370%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**正直さのチェック - 今日動いているもの:** インテントのルール、8 言語、話者に結び付いた署名付き確認、サイレンスのポリシー、ローカルサービス、ターンのエンドポイント、監査は実在し、テストされています（355 件のテスト）。**音声認識や音声合成のエンジンはこのリポジトリに含まれません。**`/v1/turn` は、それら向けに設定したコマンドを実行します。太陽光タッチ画面の音声命令はベンチで動作しました。アシスタントを載せる予定のタッチパネルは起動しますが、音声は未試験です。音声認識・音声合成のエンジンはこのリポジトリに含まれません**：`/v1/turn` は、あなたが設定したコマンドを実行します。そのどれも、実際のマイクではまだ試していません。アシスタントを載せる予定のタッチパネルは、ボード上ではまだ動いていません。
+**正直さのチェック - 今日動いているもの:** インテントのルール、8 言語、話者に結び付いた署名付き確認、サイレンスのポリシー、ローカルサービス、ターンのエンドポイント、監査は実在し、テストされています（370 件のテスト）。**音声認識や音声合成のエンジンはこのリポジトリに含まれません。**`/v1/turn` は、それら向けに設定したコマンドを実行します。太陽光タッチ画面の音声命令はベンチで動作しました。アシスタントを載せる予定のタッチパネルは起動しますが、音声は未試験です。音声認識・音声合成のエンジンはこのリポジトリに含まれません**：`/v1/turn` は、あなたが設定したコマンドを実行します。そのどれも、実際のマイクではまだ試していません。アシスタントを載せる予定のタッチパネルは、ボード上ではまだ動いていません。
 
 ---
 
@@ -47,7 +47,7 @@ GPL-3.0-or-later - see LICENSE
 | 成熟度 | 確立 |
 | 役割 | オフラインの音声・インテントゲートウェイ（ファミリー：Core Services、親：ARMOR-SERVER） |
 | 技術 | Python 3.11+、標準ライブラリのみ |
-| テスト | 355 (`python -m unittest discover -s tests`) |
+| テスト | 370 (`python -m unittest discover -s tests`) |
 | コマンド | 16（問い合わせ 11、操作 5）、450 フレーズ、8 言語 |
 | 待ち受け | `127.0.0.1:18090`（ループバックのみ）、トークンつき |
 | 動作環境 | CM5 テストベンチ（サービスとして）または任意のコンピューター |
@@ -65,7 +65,7 @@ GPL-3.0-or-later - see LICENSE
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
 | ソフトウェア | 🟡 | インテントのルール、ローカルサービス、ターンのエンドポイントは CM5 テストベンチ上でサービスとして動作していますが、音声認識・音声合成のエンジンはリポジトリに含まれません。設定したコマンドを実行します。 |
-| テスト | 🟢 | 355 件のテストが通ります（`python -m unittest discover -s tests`）：インテントのルール、8 言語、話者に結び付いた署名付き確認、サイレンスのポリシー、ローカルサービス、ターンのエンドポイント、監査。 |
+| テスト | 🟢 | 370 件のテストが通ります（`python -m unittest discover -s tests`）：インテントのルール、8 言語、話者に結び付いた署名付き確認、サイレンスのポリシー、ローカルサービス、ターンのエンドポイント、監査。 |
 | ハードウェア | 🟠 | 太陽光タッチ画面の音声命令はベンチで動作しました。アシスタントを載せる予定のタッチパネルは起動しますが、音声は未試験です。 |
 | セキュリティ | 🟠 | 確認は署名され話者に結び付いており、監査はホスト上でテストされています。独立したレビューはありません。 |
 | 連携 | 🟠 | サーバーは CM5 テストベンチ上でこのサービスに問い合わせます。タッチパネルとの音声フローはまだ動いていません。 |
@@ -180,9 +180,9 @@ sequenceDiagram
 | `network` | 問い合わせ | ネットワークの状態 | なし |
 | `time` | 問い合わせ | 時刻 | なし |
 | `help` | 問い合わせ | 言えること | なし |
-| `silence` | 操作 | 警報をサイレンス（確認応答）する | サーバーのポリシーが求める場合のみ（下記参照） |
-| `lights_on` | 操作 | 照明をつける | なし |
-| `lights_off` | 操作 | 照明を消す | なし |
+| `silence` | 操作 | 警報をサイレンス（確認応答）する | あり（サーバーのポリシーが求める方法。下記参照） |
+| `lights_on` | 操作 | 照明をつける | あり |
+| `lights_off` | 操作 | 照明を消す | あり |
 | `arm` | 操作 | 境界を警戒状態にする | **あり** |
 | `disarm` | 操作 | 境界の警戒を解除する | **あり** |
 
@@ -343,7 +343,7 @@ PIN（4〜12 桁、`ARMOR_VOICE_SILENCE_PIN`）は一定時間で比較され、
 $env:PYTHONPATH = "src"
 
 # 1. テスト
-python -m unittest discover -s tests                      # 355 件のテスト
+python -m unittest discover -s tests                      # 370 件のテスト
 
 # 2. ゲートウェイ、1 行に 1 つの JSON オブジェクト
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -439,7 +439,7 @@ ARMOR-VOICE-AI/
 │   ├── wake_release.py            リリース用ウェイクワードモデルの準備：マニフェストと署名
 │   └── wyoming.py                 Home Assistant Assist 用 Wyoming ハンドラー：照会のみ、既定はオフ
 ├── tests/                         コマンド、言語、消音、サービス、ウェイクワード
-├── docs/                          INFERENCE_BOUNDARY.md、SERVICE.md, DAILY_SUMMARY.md
+├── docs/                          SAFETY.md、SERVICE.md、SILENCE_POLICY.md、WAKE_TRAINING.md
 ├── tools/                         共通の CI 検査とツール
 ├── images/                        バナー、アイコン、README の画像
 ├── .github/                       CI ワークフロー、ダッシュボード通知、Issue と Pull Request のテンプレート

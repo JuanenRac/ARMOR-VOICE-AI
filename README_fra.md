@@ -28,14 +28,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Python%203.11%2B-3776ab.svg" alt="Langage">
   <img src="https://img.shields.io/badge/Mode-offline-2ea44f.svg" alt="Mode">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Langues">
-  <img src="https://img.shields.io/badge/Tests-355%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-370%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.4-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturité">
 </p>
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit sont réels et testés (355 tests), et le serveur interroge le service sur le banc d'essai CM5. **Aucun moteur de reconnaissance ou de synthèse vocale ne fait partie de ce dépôt** : `/v1/turn` exécute les commandes que vous configurez pour eux. Les ordres vocaux de l'écran tactile solaire ont fonctionné sur le banc ; le panneau tactile destiné à porter l'assistant démarre, mais sa voix n'a pas été essayée.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit sont réels et testés (370 tests), et le serveur interroge le service sur le banc d'essai CM5. **Aucun moteur de reconnaissance ou de synthèse vocale ne fait partie de ce dépôt** : `/v1/turn` exécute les commandes que vous configurez pour eux. Les ordres vocaux de l'écran tactile solaire ont fonctionné sur le banc ; le panneau tactile destiné à porter l'assistant démarre, mais sa voix n'a pas été essayée.
 
 ---
 
@@ -47,7 +47,7 @@ GPL-3.0-or-later - see LICENSE
 | Maturité | Établi |
 | Rôle | Passerelle vocale et d'intentions hors ligne (famille : Core Services, parent : ARMOR-SERVER) |
 | Technologie | Python 3.11+, bibliothèque standard uniquement |
-| Tests | 355 (`python -m unittest discover -s tests`) |
+| Tests | 370 (`python -m unittest discover -s tests`) |
 | Commandes | 16 (11 qui interrogent, 5 qui agissent), 450 phrases, 8 langues |
 | Écoute sur | `127.0.0.1:18090` (boucle locale uniquement), avec un jeton |
 | Fonctionne sur | Le banc d'essai CM5 (comme service) ou n'importe quel ordinateur |
@@ -65,7 +65,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
 | Logiciel | 🟡 | Les règles d'intention, le service local et le point d'entrée des tours tournent comme service sur le banc d'essai CM5, mais aucun moteur de reconnaissance ni de synthèse vocale ne fait partie du dépôt : il exécute les commandes que vous configurez pour cela. |
-| Tests | 🟢 | 355 tests réussissent (`python -m unittest discover -s tests`) : les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit. |
+| Tests | 🟢 | 370 tests réussissent (`python -m unittest discover -s tests`) : les règles d'intention, les huit langues, la confirmation signée liée à son locuteur, la politique de mise en silence, le service local, le point d'entrée des tours et l'audit. |
 | Matériel | 🟠 | Les ordres vocaux de l'écran tactile solaire ont fonctionné sur le banc ; le panneau tactile destiné à porter l'assistant démarre, mais sa voix n'a pas été essayée. |
 | Sécurité | 🟠 | La confirmation est signée et liée à son locuteur, et l'audit est testé sur la machine hôte ; il n'y a pas eu de revue indépendante. |
 | Intégration | 🟠 | Le serveur interroge le service sur le banc d'essai CM5 ; le flux vocal avec le panneau tactile n'a pas tourné. |
@@ -180,9 +180,9 @@ Capturées sur un banc d'essai avec des données d'exemple fictives et sans inst
 | `network` | interroge | L'état du réseau | non |
 | `time` | interroge | L'heure | non |
 | `help` | interroge | Ce qui peut être dit | non |
-| `silence` | agit | Mettre en silence (acquitter) les alarmes | seulement si la politique du serveur le demande (voir ci-dessous) |
-| `lights_on` | agit | Allumer les lumières | non |
-| `lights_off` | agit | Éteindre les lumières | non |
+| `silence` | agit | Mettre en silence (acquitter) les alarmes | oui, ou ce que demande la politique du serveur (voir ci-dessous) |
+| `lights_on` | agit | Allumer les lumières | oui |
+| `lights_off` | agit | Éteindre les lumières | oui |
 | `arm` | agit | Armer le périmètre | **oui** |
 | `disarm` | agit | Désarmer le périmètre | **oui** |
 
@@ -343,7 +343,7 @@ Le service n'écrit jamais ce qui a été dit dans un journal, quels que soient 
 $env:PYTHONPATH = "src"
 
 # 1. les tests
-python -m unittest discover -s tests                      # 355 tests
+python -m unittest discover -s tests                      # 370 tests
 
 # 2. la passerelle, un objet JSON par ligne
 echo '{"text":"arm the system"}' | python -m armor_voice_ai.gateway
@@ -410,7 +410,7 @@ C'est du Python pur : rien à compiler. La version se trouve dans `pyproject.tom
 | 501 `server_not_configured` | Aucune adresse ni aucun jeton de serveur | Définissez `ARMOR_VOICE_SERVER_URL` et `ARMOR_VOICE_SERVER_TOKEN` |
 | 502 `engine_failed` | Le moteur a échoué, dépassé le délai ou répondu trop (ou un WAV de synthèse vocale qui n'est pas mono 16 bits à 16 kHz) | Exécutez-le à la main avec la même entrée |
 | 504 `turn_too_slow` | Le moteur vocal a mis plus de neuf secondes | Utilisez un modèle plus rapide ; rien n'a été exécuté |
-| « Le désarmement exige votre PIN » | Le désarmement n'est jamais fait par la voix depuis le panneau | Utilisez l'écran |
+| « Le désarmement exige votre PIN » | Le serveur demande un PIN pour désarmer (`voice.disarm_pin_required` activée, ou `alarm.disarm_pin` sur `always`) | Utilisez l'écran |
 | Un « oui » prononcé ne fait rien | La question n'a pas été mémorisée (elle a mis plus de 12 s à être posée, plus de 30 s se sont écoulées, ou un autre panneau a répondu) | Redites la commande |
 
 ## 📂 Structure du dépôt
@@ -439,7 +439,7 @@ ARMOR-VOICE-AI/
 │   ├── wake_release.py            prépare les modèles d'éveil pour une version : manifeste et signature
 │   └── wyoming.py                 gestionnaire Wyoming pour Assist de Home Assistant : requêtes seules, désactivé par défaut
 ├── tests/                         commandes, langues, silence, service, éveil
-├── docs/                          INFERENCE_BOUNDARY.md, SERVICE.md, DAILY_SUMMARY.md
+├── docs/                          SAFETY.md, SERVICE.md, SILENCE_POLICY.md, WAKE_TRAINING.md
 ├── tools/                         les vérifications CI et les outils partagés
 ├── images/                        bannière, icône et images du README
 ├── .github/                       workflow CI, avis au tableau de bord, modèles d'issues et de pull requests
