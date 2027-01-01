@@ -323,9 +323,6 @@ class HttpPolicyTests(unittest.TestCase):
             server.server_close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class ChallengeTests(unittest.TestCase):
     policy = {"silence_confirmation": "challenge"}
@@ -496,3 +493,7 @@ class RealGatewayTests(unittest.TestCase):
         self.assertTrue(handle_request({**request, "subject": "panel:west"}, self.signer, None, PinGuard(None))["accepted"])
         self.assertFalse(handle_request({**request, "subject": "panel:west"}, self.signer, None, PinGuard(None))["accepted"], "a token is good once")
         self.assertFalse(handle_request({"text": "arm the system", "language": "en", "policy": policy, "confirmation": self.signer.issue("silence", "x"), "subject": "x"}, self.signer, None, PinGuard(None))["accepted"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -95,6 +95,10 @@ def generic_models_on(value: str | None) -> bool:
     return (value or "").strip().lower() not in ("off", "0", "false", "no")
 
 
+MAX_DETECTORS = 8     # each one holds a model in memory
+AUDIO_GAP_S = 1.5     # a panel that said nothing for this long starts from an empty detector
+
+
 class OpenWakeWordDetector:
     """The detector of openWakeWord, imported only when it is built so that a machine without it (or with the switch off) never needs it."""
 
@@ -105,16 +109,26 @@ class OpenWakeWordDetector:
         except ImportError as error:
             raise WakeError(501, "wake_detector_unavailable") from error
         self._numpy, self._Model, self._folder, self._lock = numpy, Model, model_folder, threading.Lock()
-        self._models: dict[str, Any] = {}
+        self._models: dict[tuple[str, str], Any] = {}   # (panel, model): the detector keeps past audio, so panels do not share one; the one used longest ago comes first
+        self._heard_at: dict[tuple[str, str], float] = {}
 
-    def predict(self, frame: bytes, model: str) -> float:
+    def predict(self, frame: bytes, model: str, panel: str = "") -> float:
         with self._lock:
-            loaded = self._models.get(model)
+            key = (panel, model)
+            loaded = self._models.pop(key, None)
             if loaded is None:
                 path = (self._folder / model) if self._folder is not None and not Path(model).is_absolute() else Path(model)
                 if not path.is_file():
                     raise WakeError(501, "wake_model_missing")
-                loaded = self._models[model] = self._Model(wakeword_models=[str(path)], inference_framework="onnx")
+                loaded = self._Model(wakeword_models=[str(path)], inference_framework="onnx")
+                while len(self._models) >= MAX_DETECTORS:
+                    old = next(iter(self._models))
+                    del self._models[old]
+                    self._heard_at.pop(old, None)
+            elif time.monotonic() - self._heard_at.get(key, 0.0) > AUDIO_GAP_S and hasattr(loaded, "reset"):
+                loaded.reset()   # what was heard before the silence of the link is not part of what comes now
+            self._models[key] = loaded
+            self._heard_at[key] = time.monotonic()
             samples = self._numpy.frombuffer(frame, dtype=self._numpy.int16)
             scores = loaded.predict(samples)
             return float(max(scores.values())) if scores else 0.0
@@ -159,7 +173,7 @@ class WakeService:
             frames, panel.pending = [data[i:i + FRAME_BYTES] for i in range(0, len(data) - len(data) % FRAME_BYTES, FRAME_BYTES)], data[len(data) - len(data) % FRAME_BYTES:]
             best, woke = 0.0, False
             for frame in frames:
-                score = self._detector.predict(frame, word.model)
+                score = self._score(frame, word.model, client)
                 best = max(best, score)
                 if now < panel.quiet_until:
                     panel.streak = 0
@@ -168,6 +182,11 @@ class WakeService:
                 if panel.streak >= 2:
                     woke, panel.streak, panel.quiet_until = True, 0, now + self._cooldown
         return {"wake": woke, "word": word.phrase if woke else None, "score": round(best, 3), "frames": len(frames)}
+
+    def _score(self, frame: bytes, model: str, client: str) -> float:
+        if isinstance(self._detector, OpenWakeWordDetector):
+            return self._detector.predict(frame, model, client)
+        return self._detector.predict(frame, model)
 
     def forget(self, client: str) -> None:
         with self._lock:

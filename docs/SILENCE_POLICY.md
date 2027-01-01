@@ -1,7 +1,9 @@
 # Silencing the alarms by voice
 
-Saying "silence" acknowledges the active alarms. By default this service passes it on at once (`off`). The installation can ask for more, and the choice belongs to ARMOR-SERVER:
+Saying "silence" acknowledges the active alarms. With the default policy (`off`) the written command is passed on at once, and the turn of the wall panel reads it back and waits for a spoken yes. The installation can ask for more, and the choice belongs to ARMOR-SERVER:
 this service only applies the mode it is told.
+
+With `challenge` the number may be said as a number ("forty two") or digit by digit; what is not two digits is not counted as a try and the question stays.
 
 ## The contract
 

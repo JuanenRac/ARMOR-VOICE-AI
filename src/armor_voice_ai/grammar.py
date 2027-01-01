@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .intent import compact, normalize_text
 from .phrases import LANGUAGES, PHRASES
-from .silence_policy import _WORDS
+from .silence_policy import _WORDS, NUMBER_WORDS
 
 UNKNOWN = "[unk]"
 
@@ -37,7 +37,7 @@ def answer_words(language: str) -> list[str]:
     """The words that answer a question (yes, no) and the digit words of a spoken PIN or number: the turns that come after an order must be hearable too."""
     from .turn import NO, YES   # imported here: turn.py reads this module when it starts an engine
 
-    found = set(YES.get(language, ())) | set(NO.get(language, ())) | set(_WORDS.get(language, {}))
+    found = set(YES.get(language, ())) | set(NO.get(language, ())) | set(_WORDS.get(language, {})) | set(NUMBER_WORDS.get(language, {}))
     return sorted(word for word in (compact(item) for item in found) if word)
 
 

@@ -32,7 +32,7 @@ class ServiceTests(unittest.TestCase):
             return error.code, json.loads(error.read() or b"{}")
 
     def test_the_health_check_needs_no_token(self):
-        self.assertEqual(self.call("GET", "/healthz", token=None), (200, {"ok": True, "service": "armor-voice"}))
+        self.assertEqual(self.call("GET", "/healthz", token=None), (200, {"ok": True, "service": "armor-voice", "ready": False, "can_hear": False, "can_speak": False, "wake": False}))
 
     def test_a_command_needs_the_token(self):
         self.assertEqual(self.call("POST", "/v1/command", {"text": "status"}, token=None)[0], 401)

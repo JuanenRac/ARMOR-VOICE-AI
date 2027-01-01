@@ -249,16 +249,14 @@ class CorpusTests(unittest.TestCase):
         self.assertGreaterEqual(report["total"]["correct"] / report["total"]["lines"], 0.85)
 
     def test_a_badly_made_line_is_refused_and_a_wrong_or_swapped_one_fails_the_tool(self):
-        scratch = ROOT / "tests" / "_corpus_scratch.json"
-        try:
+        with tempfile.TemporaryDirectory() as folder:
+            scratch = Path(folder) / "corpus.json"
             scratch.write_text(json.dumps({"entries": [{"language": "en", "heard": "arm the system", "expect": "disarm"}]}), encoding="utf-8")
             done = self.run_tool("--corpus", str(scratch))
             self.assertEqual(done.returncode, 1)
             self.assertIn("1", done.stdout.decode("utf-8").splitlines()[1])   # the line is counted as swapped
             scratch.write_text(json.dumps({"entries": [{"language": "xx", "heard": "arm", "expect": "arm"}]}), encoding="utf-8")
             self.assertNotEqual(self.run_tool("--corpus", str(scratch)).returncode, 0)
-        finally:
-            scratch.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
