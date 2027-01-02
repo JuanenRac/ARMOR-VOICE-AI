@@ -24,6 +24,7 @@ import ipaddress
 import json
 import logging
 import os
+import socket
 import queue
 import re
 import subprocess
@@ -455,6 +456,19 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 LOG = logging.getLogger("armor_voice_ai")
 
 
+def own_address(host: str) -> bool:
+    """Whether `host` is an address of this machine (the installation may serve on its address in the house and not on the loopback): only an address of its own can be bound."""
+    try:
+        address = ipaddress.ip_address(host)
+        if address.is_unspecified or address.is_multicast:
+            return False
+        with socket.socket(socket.AF_INET6 if address.version == 6 else socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind((host, 0))
+    except (ValueError, OSError):
+        return False
+    return True
+
+
 def plain_server_refusal(url: str) -> str | None:
     """None when the operator token may be sent to `url` (https, or plain http to this same machine), otherwise the reason."""
     parsed = urllib.parse.urlparse(url)
@@ -462,7 +476,7 @@ def plain_server_refusal(url: str) -> str | None:
     local = host == "localhost"
     if not local:
         try:
-            local = ipaddress.ip_address(host).is_loopback
+            local = ipaddress.ip_address(host).is_loopback or own_address(host)
         except ValueError:
             local = False
     if (parsed.scheme == "https" and host) or (parsed.scheme == "http" and local):
@@ -471,17 +485,17 @@ def plain_server_refusal(url: str) -> str | None:
 
 
 def server_link_from_env(environ: dict[str, str] | None = None) -> ServerLink | None:
-    """The link to ARMOR-SERVER from ARMOR_VOICE_SERVER_URL and ARMOR_VOICE_SERVER_TOKEN, or None when either is missing. A plain-http address to another machine is refused when
-    ARMOR_VOICE_ALLOW_PLAIN_SERVER=0; by default (1) it is accepted as before and a warning says the token travels in clear."""
+    """The link to ARMOR-SERVER from ARMOR_VOICE_SERVER_URL and ARMOR_VOICE_SERVER_TOKEN, or None when either is missing. A plain-http address to another machine is refused
+    (the default) unless ARMOR_VOICE_ALLOW_PLAIN_SERVER=1; then it is accepted and a warning says the token travels in clear."""
     env = os.environ if environ is None else environ
     url, token = env.get("ARMOR_VOICE_SERVER_URL", ""), env.get("ARMOR_VOICE_SERVER_TOKEN", "")
     if not url or not token:
         return None
     problem = plain_server_refusal(url)
     if problem:
-        if env.get("ARMOR_VOICE_ALLOW_PLAIN_SERVER", "1").strip() == "0":
-            raise SystemExit(problem + " (ARMOR_VOICE_ALLOW_PLAIN_SERVER=0)")
-        LOG.warning("%s; accepted because ARMOR_VOICE_ALLOW_PLAIN_SERVER is not 0", problem)
+        if env.get("ARMOR_VOICE_ALLOW_PLAIN_SERVER", "0").strip() != "1":
+            raise SystemExit(problem + " (ARMOR_VOICE_ALLOW_PLAIN_SERVER=1 accepts it)")
+        LOG.warning("%s; accepted because ARMOR_VOICE_ALLOW_PLAIN_SERVER=1", problem)
     return ServerLink(url, token)
 
 

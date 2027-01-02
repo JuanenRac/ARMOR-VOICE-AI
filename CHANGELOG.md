@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Changed:** a plain-http `ARMOR_VOICE_SERVER_URL` to another machine is now refused at start-up, so the operator token does not cross the network in clear; `ARMOR_VOICE_ALLOW_PLAIN_SERVER=1` accepts it as before. This machine (127.0.0.1, ::1, localhost, or its own address in the house) and https are not affected.
 - The README says that silence and the lights ask for a spoken yes, and why a panel may ask for a PIN to disarm.
 
 ### Changed
