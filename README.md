@@ -94,7 +94,7 @@ The text that comes out of a speech recogniser is *untrusted input*. So it is no
 
 * It does not recognise or synthesise speech: those are programs the installation chooses.
 * It does not arm, disarm or silence anything: an accepted command is a recommendation to ARMOR-SERVER.
-* It does not disarm from the wall panel on its own: only when the server's policy allows it (no PIN asked), and always after a spoken yes to a question that names the action.
+* It does not disarm from the wall panel on its own: only when the server's policy allows it (no PIN asked; as delivered it asks one, so the panel says to use the screen), and always after a spoken yes to a question that names the action.
 
 ## 🧩 Role in A.R.M.O.R.
 
@@ -235,7 +235,7 @@ With `--audit-file`, one JSON line per decision: time, intent, outcome and a key
 | Logs reveal what was said | Never logged; the audit has a hash only |
 | A stale turn acts late | Past nine seconds nothing is executed (504) |
 
-Disarming by voice asks **no PIN** by default: after a spoken yes it is carried out from the panel, the phone or a written command. ARMOR-SERVER's option `voice.disarm_pin_required` (or `alarm.disarm_pin` `always`) asks for the PIN again. Anybody who can be heard near a microphone can then disarm: turn the option on if that is not acceptable. Nothing here is a safety function: an accepted command is a recommendation that ARMOR-SERVER still authenticates and authorises. Read [docs/SAFETY.md](docs/SAFETY.md) for the full rules and [SECURITY.md](SECURITY.md) to report a vulnerability.
+Disarming by voice asks **for the PIN** as delivered: the panel says to use the screen, and a written or spoken command needs the PIN of the signed-in user. Turning ARMOR-SERVER's option `voice.disarm_pin_required` off (with `alarm.disarm_pin` not `always`) lets a spoken yes disarm; then anybody who can be heard near a microphone can disarm. Nothing here is a safety function: an accepted command is a recommendation that ARMOR-SERVER still authenticates and authorises. Read [docs/SAFETY.md](docs/SAFETY.md) for the full rules and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## 🔌 Interfaces
 
@@ -306,6 +306,7 @@ Outcomes: `accepted`, `confirmation-needed`, `confirmation-refused`, `pin-needed
 | `ARMOR_WAKE_WORD` | optional | `on` starts the local wake word detector (openWakeWord, no cloud) behind `/v1/wake`; any other value leaves it off |
 | `ARMOR_WAKE_MODELS`, `ARMOR_WAKE_CONFIG` | optional | The folder of the detector's models and the path of a `wake_words.json` (phrase, model and threshold for each language; without it, English and Spanish) |
 | `ARMOR_VOICE_CONFIRM_ACTIONS` | optional | `off` stops the lights from asking for a spoken yes (on by default); arming and disarming always ask, whatever this says |
+| `ARMOR_VOICE_ALLOW_PLAIN_SERVER` | optional | `1` lets `/v1/turn` send to another machine over plain `http`; refused by default (the machine's own address is always accepted) |
 | `ARMOR_VOICE_GRAMMAR` | optional | `on` gives the speech program the closed grammar of the language in `ARMOR_VOICE_ENGINE_GRAMMAR` (off by default; `python -m armor_voice_ai.grammar LANGUAGE` prints it) |
 
 ### Command line

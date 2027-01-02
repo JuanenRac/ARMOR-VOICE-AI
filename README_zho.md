@@ -94,7 +94,7 @@ ARMOR-VOICE-AI 是 A.R.M.O.R. 中负责把**人说的话转换为十六个命令
 
 * 它不识别也不合成语音：这些是由安装方选择的程序。
 * 它不布防、不撤防，也不静音任何东西：被接受的命令只是对 ARMOR-SERVER 的一个建议。
-* 它不会自行从壁挂面板撤防：只有当服务器策略允许时（不要求 PIN），并且总是在对点明该操作的问题说“是”之后。
+* 它不会自行从壁挂面板撤防：只有当服务器策略允许时（不要求 PIN；出厂设置要求 PIN，因此面板会提示使用屏幕），并且总是在对点明该操作的问题说“是”之后。
 
 ## 🧩 在 A.R.M.O.R. 中的角色
 
@@ -235,7 +235,7 @@ PIN（4 到 12 位数字，`ARMOR_VOICE_SILENCE_PIN`）以恒定时间比较，�
 | 日志泄露说过的话 | 绝不记录；审计中只有哈希 |
 | 过期的轮次延迟执行 | 超过九秒后不执行任何东西（504） |
 
-语音撤防默认**不要求 PIN**：说“是”之后即可从面板、手机或文字命令执行。ARMOR-SERVER 的选项 `voice.disarm_pin_required`（或把 `alarm.disarm_pin` 设为 `always`）会重新要求 PIN。任何能在麦克风附近被听到的人都可以撤防：如果这不可接受，请打开该选项。 这里的一切都不是安全功能：被接受的命令只是一个建议，ARMOR-SERVER 仍会对其认证和授权。完整规则请阅读 [docs/SAFETY.md](docs/SAFETY.md)，报告漏洞请见 [SECURITY.md](SECURITY.md)。
+语音撤防出厂默认**要求 PIN**：面板会提示使用屏幕，文字或语音命令需要已登录用户的 PIN。在 ARMOR-SERVER 中关闭选项 `voice.disarm_pin_required`（且 `alarm.disarm_pin` 不是 `always`）后，说一声“是”即可撤防；此时任何能在麦克风附近被听到的人都可以撤防。 这里的一切都不是安全功能：被接受的命令只是一个建议，ARMOR-SERVER 仍会对其认证和授权。完整规则请阅读 [docs/SAFETY.md](docs/SAFETY.md)，报告漏洞请见 [SECURITY.md](SECURITY.md)。
 
 ## 🔌 接口
 
@@ -306,6 +306,7 @@ PIN（4 到 12 位数字，`ARMOR_VOICE_SILENCE_PIN`）以恒定时间比较，�
 | `ARMOR_WAKE_WORD` | 可选 | `on` 会在 `/v1/wake` 之后启动本地唤醒词检测器（openWakeWord，无云）；其他任何值都保持关闭 |
 | `ARMOR_WAKE_MODELS`, `ARMOR_WAKE_CONFIG` | 可选 | 检测器模型所在的文件夹，以及 `wake_words.json` 的路径（每种语言的短语、模型和阈值；没有它则为英语和西班牙语） |
 | `ARMOR_VOICE_CONFIRM_ACTIONS` | 可选 | `off` 让灯光不再要求口头“是”（默认开启）；布防和撤防无论此项如何都始终要求 |
+| `ARMOR_VOICE_ALLOW_PLAIN_SERVER` | 可选 | `1` 允许 `/v1/turn` 通过未加密的 `http` 发送到另一台机器；默认拒绝（本机自己的地址始终接受） |
 | `ARMOR_VOICE_GRAMMAR` | 可选 | `on` 在 `ARMOR_VOICE_ENGINE_GRAMMAR` 中向语音识别程序提供该语言的封闭语法（默认关闭；`python -m armor_voice_ai.grammar 语言` 可打印） |
 
 ### 命令行
