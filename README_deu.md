@@ -94,7 +94,7 @@ Der Text, der aus einer Spracherkennung kommt, ist eine *nicht vertrauenswürdig
 
 * Er erkennt oder synthetisiert keine Sprache: Das sind Programme, die die Installation wählt.
 * Er schaltet nichts scharf, unscharf oder stumm: Ein akzeptierter Befehl ist eine Empfehlung an ARMOR-SERVER.
-* Es schaltet nicht von sich aus vom Wandpanel unscharf: nur wenn die Richtlinie des Servers es erlaubt (ohne PIN), und immer erst nach einem gesprochenen Ja auf eine Frage, die die Aktion nennt.
+* Es schaltet nicht von sich aus vom Wandpanel unscharf: nur wenn die Richtlinie des Servers es erlaubt (ohne PIN; ab Werk verlangt er eine, daher verweist das Panel auf den Bildschirm), und immer erst nach einem gesprochenen Ja auf eine Frage, die die Aktion nennt.
 
 ## 🧩 Rolle in A.R.M.O.R.
 
@@ -235,7 +235,7 @@ Mit `--audit-file` eine JSON-Zeile pro Entscheidung: Zeit, Absicht, Ergebnis und
 | Protokolle verraten, was gesagt wurde | Nie protokolliert; das Audit enthält nur einen Hash |
 | Ein veralteter Turn handelt zu spät | Nach neun Sekunden wird nichts mehr ausgeführt (504) |
 
-Unscharfschalten per Sprache verlangt standardmäßig **keine PIN**: Nach einem gesprochenen Ja wird es vom Panel, vom Telefon oder aus einem geschriebenen Befehl ausgeführt. Die Option `voice.disarm_pin_required` von ARMOR-SERVER (oder `alarm.disarm_pin` auf `always`) verlangt die PIN wieder. Wer in der Nähe eines Mikrofons zu hören ist, kann unscharf schalten: Schalten Sie die Option ein, wenn das nicht akzeptabel ist. Nichts davon ist eine zertifizierte Sicherheitsfunktion: Ein akzeptierter Befehl ist eine Empfehlung, die ARMOR-SERVER weiterhin authentifiziert und autorisiert. Lies [docs/SAFETY.md](docs/SAFETY.md) für die vollständigen Regeln und [SECURITY.md](SECURITY.md), um eine Schwachstelle zu melden.
+Unscharfschalten per Sprache verlangt ab Werk **die PIN**: Das Panel verweist auf den Bildschirm, und ein geschriebener oder gesprochener Befehl braucht die PIN des angemeldeten Benutzers. Wird die Option `voice.disarm_pin_required` von ARMOR-SERVER ausgeschaltet (und steht `alarm.disarm_pin` nicht auf `always`), genügt ein gesprochenes Ja; dann kann unscharf schalten, wer in der Nähe eines Mikrofons zu hören ist. Nichts davon ist eine zertifizierte Sicherheitsfunktion: Ein akzeptierter Befehl ist eine Empfehlung, die ARMOR-SERVER weiterhin authentifiziert und autorisiert. Lies [docs/SAFETY.md](docs/SAFETY.md) für die vollständigen Regeln und [SECURITY.md](SECURITY.md), um eine Schwachstelle zu melden.
 
 ## 🔌 Schnittstellen
 
@@ -306,6 +306,7 @@ Ergebnisse: `accepted`, `confirmation-needed`, `confirmation-refused`, `pin-need
 | `ARMOR_WAKE_WORD` | optional | `on` startet den lokalen Aktivierungswort-Detektor (openWakeWord, ohne Cloud) hinter `/v1/wake`; jeder andere Wert lässt ihn aus |
 | `ARMOR_WAKE_MODELS`, `ARMOR_WAKE_CONFIG` | optional | Der Ordner der Modelle des Detektors und der Pfad einer `wake_words.json` (Phrase, Modell und Schwelle je Sprache; ohne sie Englisch und Spanisch) |
 | `ARMOR_VOICE_CONFIRM_ACTIONS` | optional | `off` verhindert, dass das Licht ein gesprochenes Ja verlangt (standardmäßig an); Scharf- und Unscharfschalten verlangen es immer, was dies auch sagt |
+| `ARMOR_VOICE_ALLOW_PLAIN_SERVER` | optional | `1` erlaubt `/v1/turn`, an einen anderen Rechner über unverschlüsseltes `http` zu senden; ab Werk abgelehnt (die eigene Adresse des Rechners gilt immer) |
 | `ARMOR_VOICE_GRAMMAR` | optional | `on` gibt dem Spracherkenner die geschlossene Grammatik der Sprache in `ARMOR_VOICE_ENGINE_GRAMMAR` (standardmäßig aus; `python -m armor_voice_ai.grammar SPRACHE` gibt sie aus) |
 
 ### Kommandozeile
